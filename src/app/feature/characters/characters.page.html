@@ -1,80 +1,248 @@
-
 <app-header
   title="Personajes"
   subtitle="Explora el multiverso"
   [showBackButton]="false">
 </app-header>
-<ion-content>
 
-  <!-- Estado de carga -->
-  @if (isLoading) {
+<ion-content class="characters-content">
 
-    <div class="loading-container">
-      <ion-spinner name="crescent"></ion-spinner>
-      <p>Cargando personajes...</p>
+  <main class="page-container">
+
+    <!-- BUSCADOR -->
+    <div class="search-container">
+
+      <ion-icon name="search-outline"></ion-icon>
+
+      <input
+        type="search"
+        placeholder="Buscar personaje..."
+        aria-label="Buscar personaje"
+        [(ngModel)]="searchTerm"
+      />
+
+      @if (searchTerm) {
+        <button
+          type="button"
+          class="clear-search"
+          aria-label="Limpiar búsqueda"
+          (click)="clearSearch()">
+
+          <ion-icon name="close-outline"></ion-icon>
+
+        </button>
+      }
+
     </div>
 
-  }
+    <!-- FILTROS -->
+    <div class="filters-container">
 
-  <!-- Estado de error -->
-  @else if (errorMessage) {
+      @for (filter of filters; track filter.value) {
 
-    <div class="error-container">
-      <p>{{ errorMessage }}</p>
+        <button
+          type="button"
+          class="filter-button"
+          [class.active]="selectedStatus === filter.value"
+          [attr.aria-pressed]="selectedStatus === filter.value"
+          (click)="setFilter(filter.value)">
+
+          {{ filter.label }}
+
+        </button>
+
+      }
+
     </div>
 
-  }
+    <!-- ENCABEZADO DE LISTA -->
+    <div class="section-header">
 
-  <!-- Mostrar personajes -->
-  @else {
+      <h2>Explorar personajes</h2>
 
-    <ion-grid>
-      <ion-row>
+      @if (!isLoading && !errorMessage) {
 
-        @for (character of characters; track character.id) {
+        <span class="results-count">
+          {{ filteredCharacters.length }} resultados
+        </span>
 
-          <ion-col size="6" size-md="4" size-lg="3">
+      }
 
-            <ion-card>
+    </div>
+
+    <!-- ESTADO DE CARGA -->
+    @if (isLoading) {
+
+      <div class="characters-grid">
+
+        @for (item of skeletonItems; track item) {
+
+          <div class="skeleton-card">
+
+            <ion-skeleton-text
+              animated
+              class="skeleton-image">
+            </ion-skeleton-text>
+
+            <div class="skeleton-body">
+
+              <ion-skeleton-text
+                animated
+                class="skeleton-status">
+              </ion-skeleton-text>
+
+              <ion-skeleton-text
+                animated
+                class="skeleton-title">
+              </ion-skeleton-text>
+
+              <ion-skeleton-text
+                animated
+                class="skeleton-description">
+              </ion-skeleton-text>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    <!-- ESTADO DE ERROR -->
+    @else if (errorMessage) {
+
+      <div class="state-container" role="alert">
+
+        <div class="state-icon error-icon">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+        </div>
+
+        <h3>Error de conexión</h3>
+
+        <p>{{ errorMessage }}</p>
+
+        <button
+          type="button"
+          class="primary-button"
+          (click)="loadCharacters()">
+
+          <ion-icon name="refresh-outline"></ion-icon>
+
+          Reintentar
+
+        </button>
+
+      </div>
+
+    }
+
+    <!-- PERSONAJES -->
+    @else {
+
+      <div class="characters-grid">
+
+        @for (character of filteredCharacters; track character.id) {
+
+          <article class="character-card">
+
+            <!-- IMAGEN -->
+            <div class="character-image">
 
               <img
                 [src]="character.image"
                 [alt]="character.name"
+                loading="lazy"
+                decoding="async"
               />
 
-              <ion-card-header>
+              <div class="image-overlay"></div>
 
-                <ion-card-title>
-                  {{ character.name }}
-                </ion-card-title>
+              <span class="character-id">
+                #{{ character.id }}
+              </span>
 
-                <ion-card-subtitle>
-                  {{ character.species }}
-                </ion-card-subtitle>
+            </div>
 
-              </ion-card-header>
+            <!-- INFORMACIÓN -->
+            <div class="character-info">
 
-              <ion-card-content>
+              <div
+                class="character-status"
+                [ngClass]="getStatusClass(character.status)">
 
-                <p>Estado: {{ character.status }}</p>
+                <span class="status-dot"></span>
 
-                <p>Género: {{ character.gender }}</p>
+                {{ translateStatus(character.status) }}
 
-              </ion-card-content>
+              </div>
 
-            </ion-card>
+              <h3 class="character-name">
+                {{ character.name }}
+              </h3>
 
-          </ion-col>
+              <div class="character-details">
+
+                <div class="character-detail">
+
+                  <ion-icon name="planet-outline"></ion-icon>
+
+                  <span>
+                    {{ translateSpecies(character.species) }}
+                  </span>
+
+                </div>
+
+                <div class="character-detail">
+
+                  <ion-icon
+                    [name]="getGenderIcon(character.gender)">
+                  </ion-icon>
+
+                  <span>
+                    {{ translateGender(character.gender) }}
+                  </span>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </article>
 
         } @empty {
 
-          <p>No se encontraron personajes.</p>
+          <div class="state-container">
+
+            <div class="state-icon">
+              <ion-icon name="search-outline"></ion-icon>
+            </div>
+
+            <h3>No encontramos personajes</h3>
+
+            <p>
+              Intenta buscar otro personaje o cambiar los filtros.
+            </p>
+
+            <button
+              type="button"
+              class="primary-button"
+              (click)="resetFilters()">
+
+              Limpiar filtros
+
+            </button>
+
+          </div>
 
         }
 
-      </ion-row>
-    </ion-grid>
+      </div>
 
-  }
+    }
+
+  </main>
 
 </ion-content>
