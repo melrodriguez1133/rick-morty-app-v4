@@ -1,14 +1,27 @@
+import {
+  Component,
+  OnInit,
+  DestroyRef,
+  inject
+} from '@angular/core';
 
-import { Component, OnInit, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+// COMPONENTES IONIC
 import {
   IonContent,
   IonIcon,
-  IonSkeletonText
+  IonSkeletonText,
+  IonInfiniteScroll,
+  IonInfiniteScrollContent
 } from '@ionic/angular';
 
+import type {
+  InfiniteScrollCustomEvent
+} from '@ionic/angular';
+
+// ICONOS
 import { addIcons } from 'ionicons';
 
 import {
@@ -23,6 +36,7 @@ import {
   helpCircleOutline
 } from 'ionicons/icons';
 
+// RXJS
 import { finalize, timeout } from 'rxjs';
 
 import {
@@ -63,6 +77,8 @@ type CharacterFilter = 'all' | 'Alive' | 'Dead' | 'unknown';
     IonContent,
     IonIcon,
     IonSkeletonText,
+    IonInfiniteScroll,
+    IonInfiniteScrollContent,
     HeaderComponent
   ]
 })
@@ -85,6 +101,21 @@ export class CharactersPage implements OnInit {
   selectedStatus: CharacterFilter = 'all';
 
   skeletonItems: number[] = [1, 2, 3, 4, 5, 6];
+
+
+  // ==========================================
+  // PAGINACIÓN
+  // ==========================================
+
+  currentPage: number = 1;
+
+  totalPages: number = 1;
+
+  totalCharacters: number = 0;
+
+  isLoadingMore: boolean = false;
+
+  loadMoreError: string = '';
 
 
   // ==========================================
@@ -149,34 +180,44 @@ export class CharactersPage implements OnInit {
 
 
   // ==========================================
-  // OBTENER PERSONAJES
+  // CARGAR PRIMERA PÁGINA
   // ==========================================
 
   loadCharacters(): void {
 
-    // Evitar solicitudes simultáneas
-    if (this.isLoading) return;
+    if (this.isLoading || this.isLoadingMore) {
+      return;
+    }
 
+    // Reiniciar estados
     this.isLoading = true;
     this.errorMessage = '';
+    this.loadMoreError = '';
 
-    console.log('[Characters] Iniciando solicitud');
+    // Reiniciar paginación
+    this.currentPage = 1;
+    this.totalPages = 1;
+    this.totalCharacters = 0;
 
-    this.characterService.getAllCharacters()
+    this.characters = [];
+
+    console.log('[Characters] Cargando primera página');
+
+    this.characterService
+      .getAllCharacters(this.currentPage)
       .pipe(
 
-        // Tiempo máximo de espera
         timeout(15000),
 
-        // Cancelar suscripción al destruir la página
         takeUntilDestroyed(this.destroyRef),
 
-        // Finalizar la carga incluso si existe un error
         finalize(() => {
 
           this.isLoading = false;
 
-          console.log('[Characters] Solicitud finalizada');
+          console.log(
+            '[Characters] Solicitud finalizada'
+          );
 
         })
 
@@ -185,12 +226,33 @@ export class CharactersPage implements OnInit {
 
         next: (response: ApiResponse<Character>) => {
 
+          // Guardar personajes
+          this.characters = response.results ?? [];
+
+          // Guardar información de paginación
+          this.totalPages = response.info.pages;
+
+          this.totalCharacters = response.info.count;
+
           console.log(
-            '[Characters] Respuesta recibida:',
-            response
+            '[Characters] Página actual:',
+            this.currentPage
           );
 
-          this.characters = response.results ?? [];
+          console.log(
+            '[Characters] Total de páginas:',
+            this.totalPages
+          );
+
+          console.log(
+            '[Characters] Total de personajes:',
+            this.totalCharacters
+          );
+
+          console.log(
+            '[Characters] Personajes cargados:',
+            this.characters.length
+          );
 
         },
 
@@ -201,11 +263,122 @@ export class CharactersPage implements OnInit {
             error
           );
 
-          this.errorMessage = this.getErrorMessage(error);
+          this.errorMessage =
+            this.getErrorMessage(error);
 
         }
 
       });
+
+  }
+
+
+  // ==========================================
+  // INFINITE SCROLL
+  // ==========================================
+
+  loadMoreCharacters(
+    event?: InfiniteScrollCustomEvent
+  ): void {
+
+    // Evitar solicitudes simultáneas
+    if (
+      this.isLoading ||
+      this.isLoadingMore ||
+      this.currentPage >= this.totalPages
+    ) {
+
+      void event?.target.complete();
+
+      return;
+
+    }
+
+    this.isLoadingMore = true;
+
+    this.loadMoreError = '';
+
+    // Calcular siguiente página
+    const nextPage = this.currentPage + 1;
+
+    console.log(
+      '[Infinite Scroll] Cargando página:',
+      nextPage
+    );
+
+    this.characterService
+      .getAllCharacters(nextPage)
+      .pipe(
+
+        timeout(15000),
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => {
+
+          // Finalizar estado de carga
+          this.isLoadingMore = false;
+
+          // Finalizar animación de Ionic
+          void event?.target.complete();
+
+        })
+
+      )
+      .subscribe({
+
+        next: (response: ApiResponse<Character>) => {
+
+          // Agregar nuevos personajes
+          this.characters = [
+            ...this.characters,
+            ...response.results
+          ];
+
+          // Actualizar página actual
+          this.currentPage = nextPage;
+
+          // Actualizar información de paginación
+          this.totalPages = response.info.pages;
+
+          this.totalCharacters = response.info.count;
+
+          console.log(
+            '[Infinite Scroll] Página actual:',
+            this.currentPage
+          );
+
+          console.log(
+            '[Infinite Scroll] Personajes cargados:',
+            this.characters.length
+          );
+
+        },
+
+        error: (error) => {
+
+          console.error(
+            '[Infinite Scroll] Error:',
+            error
+          );
+
+          this.loadMoreError =
+            this.getErrorMessage(error);
+
+        }
+
+      });
+
+  }
+
+
+  // ==========================================
+  // VERIFICAR SI EXISTEN MÁS PÁGINAS
+  // ==========================================
+
+  get hasMorePages(): boolean {
+
+    return this.currentPage < this.totalPages;
 
   }
 
@@ -258,6 +431,7 @@ export class CharactersPage implements OnInit {
   resetFilters(): void {
 
     this.searchTerm = '';
+
     this.selectedStatus = 'all';
 
   }
@@ -318,7 +492,7 @@ export class CharactersPage implements OnInit {
       mythological: 'Mitológico',
       disease: 'Enfermedad',
       unknown: 'Desconocido',
-      'poopybutthole': 'Poopybutthole'
+      poopybutthole: 'Poopybutthole'
     };
 
     return translations[species.toLowerCase()] ?? species;
@@ -407,7 +581,6 @@ export class CharactersPage implements OnInit {
         return 'El servidor presenta problemas. Inténtalo más tarde.';
 
       default:
-
         return error?.message ||
           'Ocurrió un error inesperado al cargar los personajes.';
 

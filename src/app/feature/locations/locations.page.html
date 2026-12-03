@@ -1,13 +1,386 @@
 <app-header
   title="Ubicaciones"
-  subtitle="Explora el  "
+  subtitle="Explora las dimensiones"
   [showBackButton]="false">
 </app-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">locations</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content
+  class="locations-content"
+  [fullscreen]="false">
+
+  <main class="page-container">
+
+    <!-- =====================================
+         BUSCADOR
+    ====================================== -->
+
+    <div class="search-container">
+
+      <ion-icon name="search-outline"></ion-icon>
+
+      <input
+        type="text"
+        placeholder="Buscar ubicación..."
+        aria-label="Buscar ubicación"
+        [(ngModel)]="searchTerm">
+
+      @if (searchTerm) {
+
+        <button
+          type="button"
+          class="clear-button"
+          aria-label="Limpiar búsqueda"
+          (click)="clearSearch()">
+
+          <ion-icon name="close-outline"></ion-icon>
+
+        </button>
+
+      }
+
+    </div>
+
+    <!-- =====================================
+         INFORMACIÓN
+    ====================================== -->
+
+    <div class="section-info">
+
+      <div class="results-info">
+
+        <span class="status-dot"></span>
+
+        {{ totalLocations }} ubicaciones registradas
+
+      </div>
+
+      <span class="page-indicator">
+
+        PÁGINA {{ currentPage }} DE {{ totalPages }}
+
+      </span>
+
+    </div>
+
+    <!-- =====================================
+         ESTADO DE CARGA
+    ====================================== -->
+
+    @if (isLoading) {
+
+      <div class="locations-grid">
+
+        @for (item of skeletons; track $index) {
+
+          <div class="location-card skeleton-card">
+
+            <div class="card-main">
+
+              <ion-skeleton-text
+                animated
+                class="skeleton-icon">
+              </ion-skeleton-text>
+
+              <div class="skeleton-info">
+
+                <ion-skeleton-text
+                  animated
+                  style="width: 40%">
+                </ion-skeleton-text>
+
+                <ion-skeleton-text
+                  animated
+                  style="width: 85%; height: 18px">
+                </ion-skeleton-text>
+
+                <ion-skeleton-text
+                  animated
+                  style="width: 65%">
+                </ion-skeleton-text>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    <!-- =====================================
+         ESTADO DE ERROR
+    ====================================== -->
+
+    @else if (errorMessage) {
+
+      <div class="state-container">
+
+        <ion-icon
+          class="error-icon"
+          name="alert-circle-outline">
+        </ion-icon>
+
+        <h3>Error de conexión</h3>
+
+        <p>{{ errorMessage }}</p>
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="retry()">
+
+          <ion-icon name="refresh-outline"></ion-icon>
+
+          Reintentar
+
+        </button>
+
+      </div>
+
+    }
+
+    <!-- =====================================
+         SIN RESULTADOS
+    ====================================== -->
+
+    @else if (filteredLocations.length === 0) {
+
+      <div class="state-container">
+
+        <ion-icon name="globe-outline"></ion-icon>
+
+        <h3>Ubicación no encontrada</h3>
+
+        <p>No hay coincidencias en esta página.</p>
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="clearSearch()">
+
+          Limpiar búsqueda
+
+        </button>
+
+      </div>
+
+    }
+
+    <!-- =====================================
+         LISTADO DE UBICACIONES
+    ====================================== -->
+
+    @else {
+
+      <div class="locations-grid">
+
+        @for (
+          location of filteredLocations;
+          track location.id
+        ) {
+
+          <article class="location-card">
+
+            <div class="card-main">
+
+              <!-- ICONO -->
+
+              <div class="location-icon">
+
+                <ion-icon
+                  [name]="location.type === 'Planet'
+                    ? 'planet-outline'
+                    : 'globe-outline'">
+                </ion-icon>
+
+              </div>
+
+              <!-- INFORMACIÓN -->
+
+              <div class="location-information">
+
+                <span class="location-type">
+
+                  {{ translateType(location.type) }}
+
+                </span>
+
+                <h2>{{ location.name }}</h2>
+
+                <div class="dimension">
+
+                  <ion-icon name="layers-outline"></ion-icon>
+
+                  <span>
+
+                    {{ location.dimension === 'unknown'
+                      ? 'Dimensión desconocida'
+                      : location.dimension }}
+
+                  </span>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- FOOTER DE LA TARJETA -->
+
+            <div class="card-footer">
+
+              <div class="residents">
+
+                <ion-icon name="people-outline"></ion-icon>
+
+                <span>
+
+                  {{ location.residents.length }} residentes
+
+                </span>
+
+              </div>
+
+              <span class="location-id">
+
+                #{{ location.id | number:'3.0-0' }}
+
+              </span>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+    <!-- =====================================
+         PAGINACIÓN NUMÉRICA AVANZADA
+    ====================================== -->
+
+    @if (!errorMessage && totalPages > 1) {
+
+      <section class="pagination-wrapper">
+
+        <nav
+          class="pagination-container"
+          aria-label="Paginación de ubicaciones">
+
+          <!-- PRIMERA PÁGINA -->
+
+          <button
+            type="button"
+            class="page-button navigation-button"
+            aria-label="Primera página"
+            title="Primera página"
+            [disabled]="currentPage === 1 || isLoading"
+            (click)="firstPage()">
+
+            &laquo;
+
+          </button>
+
+          <!-- PÁGINA ANTERIOR -->
+
+          <button
+            type="button"
+            class="page-button navigation-button"
+            aria-label="Página anterior"
+            title="Página anterior"
+            [disabled]="currentPage === 1 || isLoading"
+            (click)="previousPage()">
+
+            &lt;
+
+          </button>
+
+          <!-- NÚMEROS DE PÁGINAS -->
+
+          @for (page of visiblePages; track $index) {
+
+            @if (page === '...') {
+
+              <span
+                class="page-button ellipsis"
+                aria-label="Páginas intermedias">
+
+                ...
+
+              </span>
+
+            } @else {
+
+              <button
+                type="button"
+                class="page-button"
+                [class.active]="currentPage === page"
+                [disabled]="isLoading"
+                [attr.aria-current]="
+                  currentPage === page ? 'page' : null
+                "
+                [attr.aria-label]="'Página ' + page"
+                (click)="changePage(page)">
+
+                {{ page }}
+
+              </button>
+
+            }
+
+          }
+
+          <!-- PÁGINA SIGUIENTE -->
+
+          <button
+            type="button"
+            class="page-button navigation-button"
+            aria-label="Página siguiente"
+            title="Página siguiente"
+            [disabled]="
+              currentPage === totalPages || isLoading
+            "
+            (click)="nextPage()">
+
+            &gt;
+
+          </button>
+
+          <!-- ÚLTIMA PÁGINA -->
+
+          <button
+            type="button"
+            class="page-button navigation-button"
+            aria-label="Última página"
+            title="Última página"
+            [disabled]="
+              currentPage === totalPages || isLoading
+            "
+            (click)="lastPage()">
+
+            &raquo;
+
+          </button>
+
+        </nav>
+
+        <!-- INFORMACIÓN DE PAGINACIÓN -->
+
+        <p class="pagination-text">
+
+          Página {{ currentPage }} de {{ totalPages }}
+
+        </p>
+
+      </section>
+
+    }
+
+  </main>
+
 </ion-content>

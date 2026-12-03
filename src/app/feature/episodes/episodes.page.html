@@ -1,13 +1,296 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>episodes</ion-title>
-  </ion-toolbar>
-</ion-header>
+<app-header
+  title="Episodios"
+  subtitle="Revive las aventuras del multiverso"
+  [showBackButton]="false">
+</app-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">episodes</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content
+  class="episodes-content"
+  [fullscreen]="false">
+
+  <main class="page-container">
+
+    <!-- BUSCADOR -->
+
+    <div class="search-container">
+
+      <ion-icon name="search-outline"></ion-icon>
+
+      <input
+        type="text"
+        placeholder="Buscar episodio..."
+        aria-label="Buscar episodio"
+        [(ngModel)]="searchTerm">
+
+      @if (searchTerm) {
+
+        <button
+          type="button"
+          class="clear-button"
+          aria-label="Limpiar búsqueda"
+          (click)="clearSearch()">
+
+          <ion-icon name="close-outline"></ion-icon>
+
+        </button>
+
+      }
+
+    </div>
+
+    <!-- INFORMACIÓN -->
+
+    <div class="section-info">
+
+      <div class="results-info">
+
+        <span class="status-dot"></span>
+
+        {{ totalEpisodes }} episodios disponibles
+
+      </div>
+
+      <span class="section-label">
+
+        <ion-icon name="film-outline"></ion-icon>
+
+        MULTIVERSE TV
+
+      </span>
+
+    </div>
+
+    <!-- ESTADO DE CARGA -->
+
+    @if (isLoading) {
+
+      <div class="episodes-grid">
+
+        @for (item of skeletons; track $index) {
+
+          <div class="episode-card skeleton-card">
+
+            <ion-skeleton-text
+              animated
+              class="skeleton-number">
+            </ion-skeleton-text>
+
+            <div class="skeleton-info">
+
+              <ion-skeleton-text
+                animated
+                style="width: 40%">
+              </ion-skeleton-text>
+
+              <ion-skeleton-text
+                animated
+                style="width: 90%; height: 20px">
+              </ion-skeleton-text>
+
+              <ion-skeleton-text
+                animated
+                style="width: 65%">
+              </ion-skeleton-text>
+
+              <ion-skeleton-text
+                animated
+                style="width: 50%">
+              </ion-skeleton-text>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+    <!-- ESTADO DE ERROR -->
+
+    @else if (errorMessage) {
+
+      <div class="state-container">
+
+        <ion-icon
+          class="error-icon"
+          name="alert-circle-outline">
+        </ion-icon>
+
+        <h3>Error de conexión</h3>
+
+        <p>{{ errorMessage }}</p>
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="retry()">
+
+          <ion-icon name="refresh-outline"></ion-icon>
+
+          Reintentar
+
+        </button>
+
+      </div>
+
+    }
+
+    <!-- SIN RESULTADOS -->
+
+    @else if (filteredEpisodes.length === 0) {
+
+      <div class="state-container">
+
+        <ion-icon name="tv-outline"></ion-icon>
+
+        <h3>Episodio no encontrado</h3>
+
+        <p>No hay coincidencias en esta página.</p>
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="clearSearch()">
+
+          Limpiar búsqueda
+
+        </button>
+
+      </div>
+
+    }
+
+    <!-- LISTADO DE EPISODIOS -->
+
+    @else {
+
+      <div class="episodes-grid">
+
+        @for (episode of filteredEpisodes; track episode.id) {
+
+          <article
+            class="episode-card"
+            [style.--season-color]="getSeasonColor(episode.episode)">
+
+            <!-- NÚMERO DEL EPISODIO -->
+
+            <div class="episode-number">
+
+              <span class="number-label">
+                EPISODIO
+              </span>
+
+              <strong>
+                {{ getEpisodeNumber(episode.episode) }}
+              </strong>
+
+              <span class="episode-code">
+                {{ episode.episode }}
+              </span>
+
+            </div>
+
+            <!-- INFORMACIÓN -->
+
+            <div class="episode-information">
+
+              <span class="season-label">
+
+                <span class="season-dot"></span>
+
+                TEMPORADA
+                {{ getSeasonNumber(episode.episode) }}
+
+              </span>
+
+              <h2>{{ episode.name }}</h2>
+
+              <div class="episode-meta">
+
+                <ion-icon name="calendar-outline"></ion-icon>
+
+                <span>{{ episode.air_date }}</span>
+
+              </div>
+
+              <div class="episode-meta">
+
+                <ion-icon name="people-outline"></ion-icon>
+
+                <span>
+                  {{ episode.characters.length }} personajes
+                </span>
+
+              </div>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+    <!-- PAGINACIÓN SIMPLE -->
+
+    @if (!isLoading && !errorMessage && totalPages > 1) {
+
+      <section
+        class="pagination-wrapper"
+        aria-label="Paginación de episodios">
+
+        <div class="pagination-container">
+
+          <!-- ANTERIOR -->
+
+          <button
+            type="button"
+            class="navigation-button previous-button"
+            [disabled]="currentPage <= 1"
+            (click)="previousPage()">
+
+            <ion-icon name="chevron-back-outline"></ion-icon>
+
+            <span>Anterior</span>
+
+          </button>
+
+          <!-- PÁGINA ACTUAL -->
+
+          <div class="page-information">
+
+            <strong>
+              {{ currentPage }} / {{ totalPages }}
+            </strong>
+
+            <span>Página</span>
+
+          </div>
+
+          <!-- SIGUIENTE -->
+
+          <button
+            type="button"
+            class="navigation-button next-button"
+            [disabled]="currentPage >= totalPages"
+            (click)="nextPage()">
+
+            <span>Siguiente</span>
+
+            <ion-icon name="chevron-forward-outline"></ion-icon>
+
+          </button>
+
+        </div>
+
+      </section>
+
+    }
+
+  </main>
+
 </ion-content>

@@ -8,7 +8,10 @@
 
   <main class="page-container">
 
+    <!-- ================================== -->
     <!-- BUSCADOR -->
+    <!-- ================================== -->
+
     <div class="search-container">
 
       <ion-icon name="search-outline"></ion-icon>
@@ -21,6 +24,7 @@
       />
 
       @if (searchTerm) {
+
         <button
           type="button"
           class="clear-search"
@@ -30,11 +34,16 @@
           <ion-icon name="close-outline"></ion-icon>
 
         </button>
+
       }
 
     </div>
 
+
+    <!-- ================================== -->
     <!-- FILTROS -->
+    <!-- ================================== -->
+
     <div class="filters-container">
 
       @for (filter of filters; track filter.value) {
@@ -54,7 +63,11 @@
 
     </div>
 
+
+    <!-- ================================== -->
     <!-- ENCABEZADO DE LISTA -->
+    <!-- ================================== -->
+
     <div class="section-header">
 
       <h2>Explorar personajes</h2>
@@ -62,14 +75,22 @@
       @if (!isLoading && !errorMessage) {
 
         <span class="results-count">
-          {{ filteredCharacters.length }} resultados
+
+          {{ filteredCharacters.length }}
+          de
+          {{ totalCharacters }}
+
         </span>
 
       }
 
     </div>
 
-    <!-- ESTADO DE CARGA -->
+
+    <!-- ================================== -->
+    <!-- ESTADO DE CARGA INICIAL -->
+    <!-- ================================== -->
+
     @if (isLoading) {
 
       <div class="characters-grid">
@@ -110,13 +131,20 @@
 
     }
 
+
+    <!-- ================================== -->
     <!-- ESTADO DE ERROR -->
+    <!-- ================================== -->
+
     @else if (errorMessage) {
 
       <div class="state-container" role="alert">
 
         <div class="state-icon error-icon">
-          <ion-icon name="alert-circle-outline"></ion-icon>
+
+          <ion-icon name="alert-circle-outline">
+          </ion-icon>
+
         </div>
 
         <h3>Error de conexión</h3>
@@ -128,7 +156,8 @@
           class="primary-button"
           (click)="loadCharacters()">
 
-          <ion-icon name="refresh-outline"></ion-icon>
+          <ion-icon name="refresh-outline">
+          </ion-icon>
 
           Reintentar
 
@@ -138,16 +167,24 @@
 
     }
 
-    <!-- PERSONAJES -->
+
+    <!-- ================================== -->
+    <!-- LISTADO DE PERSONAJES -->
+    <!-- ================================== -->
+
     @else {
 
       <div class="characters-grid">
 
-        @for (character of filteredCharacters; track character.id) {
+        @for (
+          character of filteredCharacters;
+          track character.id
+        ) {
 
           <article class="character-card">
 
             <!-- IMAGEN -->
+
             <div class="character-image">
 
               <img
@@ -160,12 +197,16 @@
               <div class="image-overlay"></div>
 
               <span class="character-id">
+
                 #{{ character.id }}
+
               </span>
 
             </div>
 
+
             <!-- INFORMACIÓN -->
+
             <div class="character-info">
 
               <div
@@ -178,21 +219,33 @@
 
               </div>
 
+
+              <!-- NOMBRE -->
+
               <h3 class="character-name">
+
                 {{ character.name }}
+
               </h3>
+
+
+              <!-- DETALLES -->
 
               <div class="character-details">
 
                 <div class="character-detail">
 
-                  <ion-icon name="planet-outline"></ion-icon>
+                  <ion-icon name="planet-outline">
+                  </ion-icon>
 
                   <span>
+
                     {{ translateSpecies(character.species) }}
+
                   </span>
 
                 </div>
+
 
                 <div class="character-detail">
 
@@ -201,7 +254,9 @@
                   </ion-icon>
 
                   <span>
+
                     {{ translateGender(character.gender) }}
+
                   </span>
 
                 </div>
@@ -212,18 +267,27 @@
 
           </article>
 
-        } @empty {
+        }
+
+
+        <!-- SIN RESULTADOS -->
+
+        @empty {
 
           <div class="state-container">
 
             <div class="state-icon">
-              <ion-icon name="search-outline"></ion-icon>
+
+              <ion-icon name="search-outline">
+              </ion-icon>
+
             </div>
 
             <h3>No encontramos personajes</h3>
 
             <p>
-              Intenta buscar otro personaje o cambiar los filtros.
+              No hay coincidencias entre los personajes
+              cargados hasta el momento.
             </p>
 
             <button
@@ -241,8 +305,120 @@
 
       </div>
 
+
+      <!-- ================================== -->
+      <!-- ERROR AL CARGAR MÁS PERSONAJES -->
+      <!-- ================================== -->
+
+      @if (loadMoreError) {
+
+        <div class="state-container" role="alert">
+
+          <p>{{ loadMoreError }}</p>
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="loadMoreCharacters()">
+
+            <ion-icon name="refresh-outline">
+            </ion-icon>
+
+            Reintentar carga
+
+          </button>
+
+        </div>
+
+      }
+
+
+      <!-- ================================== -->
+      <!-- INFORMACIÓN DE PAGINACIÓN -->
+      <!-- ================================== -->
+
+      <div class="pagination-info">
+
+        <p>
+
+          Mostrando {{ characters.length }}
+          de {{ totalCharacters }} personajes
+
+        </p>
+
+        <span>
+
+          Página {{ currentPage }}
+          de {{ totalPages }}
+
+        </span>
+
+      </div>
+
+
+      <!-- ================================== -->
+      <!-- CARGA MANUAL DE RESPALDO -->
+      <!-- ================================== -->
+
+      @if (
+        hasMorePages &&
+        filteredCharacters.length === 0 &&
+        !loadMoreError
+      ) {
+
+        <button
+          type="button"
+          class="primary-button"
+          [disabled]="isLoadingMore"
+          (click)="loadMoreCharacters()">
+
+          Cargar más personajes
+
+        </button>
+
+      }
+
+
+      <!-- ================================== -->
+      <!-- FIN DE LOS RESULTADOS -->
+      <!-- ================================== -->
+
+      @if (!hasMorePages && characters.length > 0) {
+
+        <div class="end-results">
+
+          <p>Has llegado al final del multiverso.</p>
+
+        </div>
+
+      }
+
     }
 
   </main>
+
+
+  <!-- ====================================== -->
+  <!-- INFINITE SCROLL -->
+  <!-- ====================================== -->
+
+  <ion-infinite-scroll
+    threshold="150px"
+    position="bottom"
+    [disabled]="
+      isLoading ||
+      !hasMorePages ||
+      !!errorMessage ||
+      !!loadMoreError
+    "
+    (ionInfinite)="loadMoreCharacters($event)">
+
+    <ion-infinite-scroll-content
+      loadingSpinner="crescent"
+      loadingText="Cargando más personajes...">
+
+    </ion-infinite-scroll-content>
+
+  </ion-infinite-scroll>
 
 </ion-content>
