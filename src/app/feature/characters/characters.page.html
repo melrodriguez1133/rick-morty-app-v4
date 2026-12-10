@@ -9,10 +9,11 @@
   <main class="page-container">
 
     <!-- ================================== -->
-    <!-- BUSCADOR -->
+    <!-- BUSCADOR INTELIGENTE -->
     <!-- ================================== -->
 
-    <div class="search-container">
+    <div class="search-container"
+      [class.searching]="isSearchInProgress">
 
       <ion-icon name="search-outline"></ion-icon>
 
@@ -20,8 +21,19 @@
         type="search"
         placeholder="Buscar personaje..."
         aria-label="Buscar personaje"
-        [(ngModel)]="searchTerm"
+        [ngModel]="searchTerm"
+        (ngModelChange)="onSearch($event)"
+        autocomplete="off"
       />
+
+      @if (isSearchInProgress) {
+
+        <ion-spinner
+          name="crescent"
+          class="search-spinner">
+        </ion-spinner>
+
+      }
 
       @if (searchTerm) {
 
@@ -65,20 +77,104 @@
 
 
     <!-- ================================== -->
+    <!-- PROGRESO DE BÚSQUEDA INTELIGENTE -->
+    <!-- ================================== -->
+
+    @if (isSearching && !isLoading) {
+
+      <div
+        class="smart-search-panel"
+        role="status"
+        aria-live="polite">
+
+        <div class="smart-search-header">
+
+          <div class="smart-search-icon">
+
+            <ion-spinner name="crescent"></ion-spinner>
+
+          </div>
+
+          <div class="smart-search-text">
+
+            <h3>Explorando el multiverso</h3>
+
+            <p>Buscando coincidencias en más páginas...</p>
+
+          </div>
+
+        </div>
+
+        <div class="search-progress-track">
+
+          <div
+            class="search-progress-fill"
+            [style.width.%]="
+              totalPages > 0
+                ? (currentPage / totalPages) * 100
+                : 0
+            ">
+          </div>
+
+        </div>
+
+        <div class="search-progress-info">
+
+          <span>
+
+            {{ characters.length }}
+            personajes revisados
+
+          </span>
+
+          <span>
+
+            {{ currentPage }} / {{ totalPages }}
+
+          </span>
+
+        </div>
+
+      </div>
+
+    }
+
+
+    <!-- ================================== -->
     <!-- ENCABEZADO DE LISTA -->
     <!-- ================================== -->
 
     <div class="section-header">
 
-      <h2>Explorar personajes</h2>
+      <h2>
+
+        @if (hasActiveCriteria) {
+
+          Resultados de búsqueda
+
+        } @else {
+
+          Explorar personajes
+
+        }
+
+      </h2>
 
       @if (!isLoading && !errorMessage) {
 
         <span class="results-count">
 
-          {{ filteredCharacters.length }}
-          de
-          {{ totalCharacters }}
+          @if (hasActiveCriteria) {
+
+            {{ filteredCharacters.length }} encontrados
+
+          } @else {
+
+            {{ characters.length }}
+            de
+            {{ totalCharacters }}
+
+          }
 
         </span>
 
@@ -133,7 +229,7 @@
 
 
     <!-- ================================== -->
-    <!-- ESTADO DE ERROR -->
+    <!-- ESTADO DE ERROR INICIAL -->
     <!-- ================================== -->
 
     @else if (errorMessage) {
@@ -156,8 +252,7 @@
           class="primary-button"
           (click)="loadCharacters()">
 
-          <ion-icon name="refresh-outline">
-          </ion-icon>
+          <ion-icon name="refresh-outline"></ion-icon>
 
           Reintentar
 
@@ -181,125 +276,145 @@
           track character.id
         ) {
 
-          <article class="character-card">
+          
+<app-card
+  class="character-card"
+  [itemId]="character.id"
+  type="characters"
+  [favorite]="isFavorite(character.id, 'characters')"
+  (favoriteChange)="onFavoriteChange($event)">
 
-            <!-- IMAGEN -->
+  <!-- IMAGEN -->
+  <div class="character-image">
 
-            <div class="character-image">
+    <img
+      [src]="character.image"
+      [alt]="character.name"
+      loading="lazy"
+      decoding="async">
 
-              <img
-                [src]="character.image"
-                [alt]="character.name"
-                loading="lazy"
-                decoding="async"
-              />
+    <div class="image-overlay"></div>
 
-              <div class="image-overlay"></div>
+    <span class="character-id">
+      #{{ character.id }}
+    </span>
 
-              <span class="character-id">
+  </div>
 
-                #{{ character.id }}
+  <!-- INFORMACIÓN -->
+  <div class="character-info">
 
-              </span>
+    <div
+      class="character-status"
+      [ngClass]="getStatusClass(character.status)">
 
-            </div>
+      <span class="status-dot"></span>
 
+      {{ translateStatus(character.status) }}
 
-            <!-- INFORMACIÓN -->
+    </div>
 
-            <div class="character-info">
+    <h3 class="character-name">
+      {{ character.name }}
+    </h3>
 
-              <div
-                class="character-status"
-                [ngClass]="getStatusClass(character.status)">
+    <div class="character-details">
 
-                <span class="status-dot"></span>
+      <div class="character-detail">
 
-                {{ translateStatus(character.status) }}
+        <ion-icon name="planet-outline"></ion-icon>
 
-              </div>
+        <span>
+          {{ translateSpecies(character.species) }}
+        </span>
 
+      </div>
 
-              <!-- NOMBRE -->
+      <div class="character-detail">
 
-              <h3 class="character-name">
+        <ion-icon
+          [name]="getGenderIcon(character.gender)">
+        </ion-icon>
 
-                {{ character.name }}
+        <span>
+          {{ translateGender(character.gender) }}
+        </span>
 
-              </h3>
+      </div>
 
+    </div>
 
-              <!-- DETALLES -->
+  </div>
 
-              <div class="character-details">
+</app-card>
 
-                <div class="character-detail">
-
-                  <ion-icon name="planet-outline">
-                  </ion-icon>
-
-                  <span>
-
-                    {{ translateSpecies(character.species) }}
-
-                  </span>
-
-                </div>
-
-
-                <div class="character-detail">
-
-                  <ion-icon
-                    [name]="getGenderIcon(character.gender)">
-                  </ion-icon>
-
-                  <span>
-
-                    {{ translateGender(character.gender) }}
-
-                  </span>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </article>
 
         }
 
 
-        <!-- SIN RESULTADOS -->
+        <!-- ================================== -->
+        <!-- ESTADO SIN RESULTADOS -->
+        <!-- ================================== -->
 
         @empty {
 
-          <div class="state-container">
+          @if (isSearchInProgress) {
 
-            <div class="state-icon">
+            <div class="state-container searching-state">
 
-              <ion-icon name="search-outline">
-              </ion-icon>
+              <div class="state-icon">
+
+                <ion-spinner name="crescent"></ion-spinner>
+
+              </div>
+
+              <h3>Buscando personajes</h3>
+
+              <p>
+
+                Estamos revisando más información
+                del multiverso.
+
+              </p>
 
             </div>
 
-            <h3>No encontramos personajes</h3>
+          }
 
-            <p>
-              No hay coincidencias entre los personajes
-              cargados hasta el momento.
-            </p>
+          @else if (!loadMoreError && !hasMorePages) {
 
-            <button
-              type="button"
-              class="primary-button"
-              (click)="resetFilters()">
+            <div class="state-container">
 
-              Limpiar filtros
+              <div class="state-icon">
 
-            </button>
+                <ion-icon name="search-outline"></ion-icon>
 
-          </div>
+              </div>
+
+              <h3>No encontramos personajes</h3>
+
+              <p>
+
+                Revisamos todas las páginas disponibles,
+                pero no encontramos coincidencias con
+                tu búsqueda.
+
+              </p>
+
+              <button
+                type="button"
+                class="primary-button"
+                (click)="resetFilters()">
+
+                <ion-icon name="refresh-outline"></ion-icon>
+
+                Limpiar filtros
+
+              </button>
+
+            </div>
+
+          }
 
         }
 
@@ -307,22 +422,33 @@
 
 
       <!-- ================================== -->
-      <!-- ERROR AL CARGAR MÁS PERSONAJES -->
+      <!-- ERROR AL CARGAR MÁS -->
       <!-- ================================== -->
 
       @if (loadMoreError) {
 
-        <div class="state-container" role="alert">
+        <div
+          class="state-container compact-state"
+          role="alert">
+
+          <div class="state-icon error-icon">
+
+            <ion-icon name="alert-circle-outline">
+            </ion-icon>
+
+          </div>
+
+          <h3>No pudimos continuar</h3>
 
           <p>{{ loadMoreError }}</p>
 
           <button
             type="button"
             class="primary-button"
-            (click)="loadMoreCharacters()">
+            [disabled]="isLoadingMore"
+            (click)="retryLoadMore()">
 
-            <ion-icon name="refresh-outline">
-            </ion-icon>
+            <ion-icon name="refresh-outline"></ion-icon>
 
             Reintentar carga
 
@@ -337,44 +463,77 @@
       <!-- INFORMACIÓN DE PAGINACIÓN -->
       <!-- ================================== -->
 
-      <div class="pagination-info">
+      @if (characters.length > 0) {
 
-        <p>
+        <div class="pagination-info">
 
-          Mostrando {{ characters.length }}
-          de {{ totalCharacters }} personajes
+          @if (hasActiveCriteria) {
 
-        </p>
+            <p>
 
-        <span>
+              {{ filteredCharacters.length }}
+              coincidencias en
+              {{ characters.length }}
+              personajes revisados.
 
-          Página {{ currentPage }}
-          de {{ totalPages }}
+            </p>
 
-        </span>
+          } @else {
 
-      </div>
+            <p>
+
+              Mostrando {{ characters.length }}
+              de {{ totalCharacters }} personajes.
+
+            </p>
+
+          }
+
+          <span>
+
+            Página {{ currentPage }}
+            de {{ totalPages }}
+
+          </span>
+
+        </div>
+
+      }
 
 
       <!-- ================================== -->
-      <!-- CARGA MANUAL DE RESPALDO -->
+      <!-- CONTINUAR BUSCANDO -->
       <!-- ================================== -->
 
       @if (
+        hasActiveCriteria &&
         hasMorePages &&
-        filteredCharacters.length === 0 &&
-        !loadMoreError
+        !isSearchInProgress &&
+        !loadMoreError &&
+        filteredCharacters.length > 0
       ) {
 
-        <button
-          type="button"
-          class="primary-button"
-          [disabled]="isLoadingMore"
-          (click)="loadMoreCharacters()">
+        <div class="search-more-container">
 
-          Cargar más personajes
+          <p>
 
-        </button>
+            Pueden existir más coincidencias
+            en las páginas restantes.
+
+          </p>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="loadMoreCharacters()">
+
+            <ion-icon name="search-outline"></ion-icon>
+
+            Buscar más coincidencias
+
+          </button>
+
+        </div>
 
       }
 
@@ -383,11 +542,24 @@
       <!-- FIN DE LOS RESULTADOS -->
       <!-- ================================== -->
 
-      @if (!hasMorePages && characters.length > 0) {
+      @if (
+        !hasMorePages &&
+        filteredCharacters.length > 0
+      ) {
 
         <div class="end-results">
 
-          <p>Has llegado al final del multiverso.</p>
+          <ion-icon name="planet-outline"></ion-icon>
+
+          @if (hasActiveCriteria) {
+
+            <p>Se revisaron todos los personajes.</p>
+
+          } @else {
+
+            <p>Has llegado al final del multiverso.</p>
+
+          }
 
         </div>
 
@@ -407,6 +579,8 @@
     position="bottom"
     [disabled]="
       isLoading ||
+      isLoadingMore ||
+      isSearchInProgress ||
       !hasMorePages ||
       !!errorMessage ||
       !!loadMoreError

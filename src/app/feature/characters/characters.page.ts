@@ -14,7 +14,8 @@ import {
   IonIcon,
   IonSkeletonText,
   IonInfiniteScroll,
-  IonInfiniteScrollContent
+  IonInfiniteScrollContent,
+  IonSpinner
 } from '@ionic/angular';
 
 import type {
@@ -37,7 +38,12 @@ import {
 } from 'ionicons/icons';
 
 // RXJS
-import { finalize, timeout } from 'rxjs';
+import {
+  Subject,
+  debounceTime,
+  finalize,
+  timeout
+} from 'rxjs';
 
 import {
   takeUntilDestroyed
@@ -62,9 +68,13 @@ import {
   ApiResponse
 } from '../../core/models/api-response.model';
 
+import { CardComponent } from '../../shared/components/card/card.component';
 
+import type {
+  FavoriteType,
+  FavoriteChange
+} from '../../shared/components/card/card.component';
 type CharacterFilter = 'all' | 'Alive' | 'Dead' | 'unknown';
-
 
 @Component({
   selector: 'app-characters',
@@ -79,7 +89,9 @@ type CharacterFilter = 'all' | 'Alive' | 'Dead' | 'unknown';
     IonSkeletonText,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    HeaderComponent
+    IonSpinner,
+    HeaderComponent,
+    CardComponent
   ]
 })
 export class CharactersPage implements OnInit {
@@ -87,36 +99,46 @@ export class CharactersPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   // ==========================================
+  // BUSCADOR REACTIVO
+  // ==========================================
+
+  private readonly searchSubject = new Subject<string>();
+
+  private destroyed = false;
+
+  private searchPending = false;
+
+  isSearching = false;
+
+  searchTerm = '';
+
+  // ==========================================
   // ESTADOS DE LA PÁGINA
   // ==========================================
 
   characters: Character[] = [];
 
-  isLoading: boolean = false;
+  isLoading = false;
 
-  errorMessage: string = '';
-
-  searchTerm: string = '';
+  errorMessage = '';
 
   selectedStatus: CharacterFilter = 'all';
 
-  skeletonItems: number[] = [1, 2, 3, 4, 5, 6];
-
+  skeletonItems = [1, 2, 3, 4, 5, 6];
 
   // ==========================================
   // PAGINACIÓN
   // ==========================================
 
-  currentPage: number = 1;
+  currentPage = 0;
 
-  totalPages: number = 1;
+  totalPages = 1;
 
-  totalCharacters: number = 0;
+  totalCharacters = 0;
 
-  isLoadingMore: boolean = false;
+  isLoadingMore = false;
 
-  loadMoreError: string = '';
-
+  loadMoreError = '';
 
   // ==========================================
   // FILTROS
@@ -144,7 +166,6 @@ export class CharactersPage implements OnInit {
     }
   ];
 
-
   // ==========================================
   // CONSTRUCTOR
   // ==========================================
@@ -165,19 +186,213 @@ export class CharactersPage implements OnInit {
       helpCircleOutline
     });
 
-  }
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+    });
 
+  }
 
   // ==========================================
   // CICLO DE VIDA
   // ==========================================
 
   ngOnInit(): void {
+    this.loadFavorites();
+
+    this.initializeSearch();
 
     this.loadCharacters();
 
   }
 
+  // ==========================================
+  // CONFIGURAR BUSCADOR REACTIVO
+  // ==========================================
+
+  private initializeSearch(): void {
+
+    this.searchSubject
+      .pipe(
+        debounceTime(300),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+
+        this.searchPending = false;
+
+        this.searchCharacters();
+
+      });
+
+  }
+
+  // ==========================================
+  // EVENTO DEL BUSCADOR
+  // ==========================================
+
+  onSearch(value: string): void {
+
+    this.searchTerm = value ?? '';
+
+    this.searchPending = true;
+
+    // Detener la búsqueda automática anterior.
+    // La petición que esté en curso puede terminar
+    // y sus resultados se conservarán en caché.
+
+    this.isSearching = false;
+
+    this.searchSubject.next(this.searchTerm);
+
+  }
+
+  // ==========================================
+  // NORMALIZAR TEXTO
+  // ==========================================
+
+  private normalizeText(value: string): string {
+
+    return (value ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+
+  }
+
+  // ==========================================
+  // VERIFICAR CRITERIOS ACTIVOS
+  // ==========================================
+
+  get hasActiveCriteria(): boolean {
+
+    return (
+      this.normalizeText(this.searchTerm) !== '' ||
+      this.selectedStatus !== 'all'
+    );
+
+  }
+
+  // ==========================================
+  // FILTRAR PERSONAJES EN CACHÉ
+  // ==========================================
+
+  get filteredCharacters(): Character[] {
+
+    const search = this.normalizeText(
+      this.searchTerm
+    );
+
+    return this.characters.filter(character => {
+
+      const name = this.normalizeText(
+        character.name
+      );
+
+      const species = this.normalizeText(
+        character.species
+      );
+
+      const translatedSpecies = this.normalizeText(
+        this.translateSpecies(character.species)
+      );
+
+      const matchesSearch =
+        name.includes(search) ||
+        species.includes(search) ||
+        translatedSpecies.includes(search);
+
+      const matchesStatus =
+        this.selectedStatus === 'all' ||
+        character.status.toLowerCase() ===
+          this.selectedStatus.toLowerCase();
+
+      return matchesSearch && matchesStatus;
+
+    });
+
+  }
+
+  // ==========================================
+  // BÚSQUEDA INTELIGENTE
+  // ==========================================
+
+  searchCharacters(): void {
+
+    if (this.destroyed || this.searchPending) {
+      return;
+    }
+
+    // No existe ningún criterio de búsqueda.
+
+    if (!this.hasActiveCriteria) {
+
+      this.isSearching = false;
+
+      return;
+
+    }
+
+    // Primero buscar en los personajes cargados.
+
+    const results = this.filteredCharacters;
+
+    console.log(
+      '[Smart Search] Criterio:',
+      this.searchTerm
+    );
+
+    console.log(
+      '[Smart Search] Resultados en caché:',
+      results.length
+    );
+
+    // Si existen coincidencias, detener la
+    // carga automática de páginas.
+
+    if (results.length > 0) {
+
+      this.isSearching = false;
+
+      return;
+
+    }
+
+    // Si llegamos al final de la API,
+    // la búsqueda ha terminado.
+
+    if (
+      !this.hasMorePages ||
+      this.errorMessage ||
+      this.loadMoreError
+    ) {
+
+      this.isSearching = false;
+
+      return;
+
+    }
+
+    // Si existe una petición activa, esperar
+    // a que termine antes de continuar.
+
+    this.isSearching = true;
+
+    if (this.isLoading || this.isLoadingMore) {
+      return;
+    }
+
+    // No encontramos coincidencias en caché.
+    // Consultar automáticamente otra página.
+
+    console.log(
+      '[Smart Search] Buscando en la página:',
+      this.currentPage + 1
+    );
+
+    this.loadMoreCharacters();
+
+  }
 
   // ==========================================
   // CARGAR PRIMERA PÁGINA
@@ -185,26 +400,36 @@ export class CharactersPage implements OnInit {
 
   loadCharacters(): void {
 
-    if (this.isLoading || this.isLoadingMore) {
+    if (
+      this.destroyed ||
+      this.isLoading ||
+      this.isLoadingMore
+    ) {
       return;
     }
 
-    // Reiniciar estados
     this.isLoading = true;
+
+    this.isSearching = false;
+
     this.errorMessage = '';
+
     this.loadMoreError = '';
 
-    // Reiniciar paginación
-    this.currentPage = 1;
+    this.currentPage = 0;
+
     this.totalPages = 1;
+
     this.totalCharacters = 0;
 
     this.characters = [];
 
-    console.log('[Characters] Cargando primera página');
+    console.log(
+      '[Characters] Cargando primera página'
+    );
 
     this.characterService
-      .getAllCharacters(this.currentPage)
+      .getAllCharacters(1)
       .pipe(
 
         timeout(15000),
@@ -215,9 +440,11 @@ export class CharactersPage implements OnInit {
 
           this.isLoading = false;
 
-          console.log(
-            '[Characters] Solicitud finalizada'
-          );
+          if (!this.destroyed) {
+
+            this.searchCharacters();
+
+          }
 
         })
 
@@ -226,28 +453,13 @@ export class CharactersPage implements OnInit {
 
         next: (response: ApiResponse<Character>) => {
 
-          // Guardar personajes
           this.characters = response.results ?? [];
 
-          // Guardar información de paginación
+          this.currentPage = 1;
+
           this.totalPages = response.info.pages;
 
           this.totalCharacters = response.info.count;
-
-          console.log(
-            '[Characters] Página actual:',
-            this.currentPage
-          );
-
-          console.log(
-            '[Characters] Total de páginas:',
-            this.totalPages
-          );
-
-          console.log(
-            '[Characters] Total de personajes:',
-            this.totalCharacters
-          );
 
           console.log(
             '[Characters] Personajes cargados:',
@@ -266,26 +478,30 @@ export class CharactersPage implements OnInit {
           this.errorMessage =
             this.getErrorMessage(error);
 
+          this.isSearching = false;
+
         }
 
       });
 
   }
 
-
   // ==========================================
-  // INFINITE SCROLL
+  // INFINITE SCROLL + CARGA INTELIGENTE
   // ==========================================
 
   loadMoreCharacters(
     event?: InfiniteScrollCustomEvent
   ): void {
 
-    // Evitar solicitudes simultáneas
+    // Evitar solicitudes simultáneas.
+
     if (
+      this.destroyed ||
       this.isLoading ||
       this.isLoadingMore ||
-      this.currentPage >= this.totalPages
+      !this.hasMorePages ||
+      !!this.errorMessage
     ) {
 
       void event?.target.complete();
@@ -298,11 +514,10 @@ export class CharactersPage implements OnInit {
 
     this.loadMoreError = '';
 
-    // Calcular siguiente página
     const nextPage = this.currentPage + 1;
 
     console.log(
-      '[Infinite Scroll] Cargando página:',
+      '[Pagination] Cargando página:',
       nextPage
     );
 
@@ -316,11 +531,18 @@ export class CharactersPage implements OnInit {
 
         finalize(() => {
 
-          // Finalizar estado de carga
           this.isLoadingMore = false;
 
-          // Finalizar animación de Ionic
           void event?.target.complete();
+
+          // Volver a evaluar la búsqueda después
+          // de recibir una nueva página.
+
+          if (!this.destroyed) {
+
+            this.searchCharacters();
+
+          }
 
         })
 
@@ -329,27 +551,43 @@ export class CharactersPage implements OnInit {
 
         next: (response: ApiResponse<Character>) => {
 
-          // Agregar nuevos personajes
-          this.characters = [
-            ...this.characters,
-            ...response.results
-          ];
+          // Guardar los personajes anteriores
+          // y los nuevos evitando duplicados.
 
-          // Actualizar página actual
+          const cache = new Map<number, Character>();
+
+          for (const character of this.characters) {
+
+            cache.set(character.id, character);
+
+          }
+
+          for (const character of response.results ?? []) {
+
+            cache.set(character.id, character);
+
+          }
+
+          this.characters = Array.from(
+            cache.values()
+          );
+
+          // Actualizar paginación únicamente
+          // cuando la solicitud sea exitosa.
+
           this.currentPage = nextPage;
 
-          // Actualizar información de paginación
           this.totalPages = response.info.pages;
 
           this.totalCharacters = response.info.count;
 
           console.log(
-            '[Infinite Scroll] Página actual:',
+            '[Pagination] Página actual:',
             this.currentPage
           );
 
           console.log(
-            '[Infinite Scroll] Personajes cargados:',
+            '[Cache] Personajes acumulados:',
             this.characters.length
           );
 
@@ -358,19 +596,20 @@ export class CharactersPage implements OnInit {
         error: (error) => {
 
           console.error(
-            '[Infinite Scroll] Error:',
+            '[Pagination] Error:',
             error
           );
 
           this.loadMoreError =
             this.getErrorMessage(error);
 
+          this.isSearching = false;
+
         }
 
       });
 
   }
-
 
   // ==========================================
   // VERIFICAR SI EXISTEN MÁS PÁGINAS
@@ -382,51 +621,55 @@ export class CharactersPage implements OnInit {
 
   }
 
-
   // ==========================================
-  // BUSCADOR Y FILTROS
+  // VERIFICAR BÚSQUEDA EN PROCESO
   // ==========================================
 
-  get filteredCharacters(): Character[] {
+  get isSearchInProgress(): boolean {
 
-    const search = this.searchTerm
-      .trim()
-      .toLowerCase();
-
-    return this.characters.filter(character => {
-
-      const matchesSearch =
-        character.name.toLowerCase().includes(search) ||
-        character.species.toLowerCase().includes(search) ||
-        this.translateSpecies(character.species)
-          .toLowerCase()
-          .includes(search);
-
-      const matchesStatus =
-        this.selectedStatus === 'all' ||
-        character.status.toLowerCase() ===
-          this.selectedStatus.toLowerCase();
-
-      return matchesSearch && matchesStatus;
-
-    });
+    return this.hasActiveCriteria && (
+      this.searchPending ||
+      this.isSearching ||
+      this.isLoadingMore
+    );
 
   }
 
+  // ==========================================
+  // CAMBIAR FILTRO
+  // ==========================================
 
   setFilter(status: CharacterFilter): void {
 
     this.selectedStatus = status;
 
+    this.searchCharacters();
+
   }
 
+  // ==========================================
+  // LIMPIAR BUSCADOR
+  // ==========================================
 
   clearSearch(): void {
 
     this.searchTerm = '';
 
+    this.isSearching = false;
+
+    this.searchPending = false;
+
+    // Conservar todos los personajes en caché.
+
+    this.searchSubject.next('');
+
+    this.searchCharacters();
+
   }
 
+  // ==========================================
+  // REINICIAR FILTROS
+  // ==========================================
 
   resetFilters(): void {
 
@@ -434,11 +677,28 @@ export class CharactersPage implements OnInit {
 
     this.selectedStatus = 'all';
 
+    this.isSearching = false;
+
+    this.searchPending = false;
+
+    this.searchSubject.next('');
+
   }
 
+  // ==========================================
+  // REINTENTAR CARGA
+  // ==========================================
+
+  retryLoadMore(): void {
+
+    this.loadMoreError = '';
+
+    this.loadMoreCharacters();
+
+  }
 
   // ==========================================
-  // CLASES CSS SEGÚN ESTADO
+  // CLASE CSS SEGÚN ESTADO
   // ==========================================
 
   getStatusClass(status: string): string {
@@ -458,7 +718,6 @@ export class CharactersPage implements OnInit {
 
   }
 
-
   // ==========================================
   // TRADUCIR ESTADO
   // ==========================================
@@ -466,15 +725,18 @@ export class CharactersPage implements OnInit {
   translateStatus(status: string): string {
 
     const translations: Record<string, string> = {
+
       alive: 'Vivo',
       dead: 'Muerto',
       unknown: 'Desconocido'
+
     };
 
-    return translations[status.toLowerCase()] ?? status;
+    return translations[
+      status.toLowerCase()
+    ] ?? status;
 
   }
-
 
   // ==========================================
   // TRADUCIR ESPECIE
@@ -483,6 +745,7 @@ export class CharactersPage implements OnInit {
   translateSpecies(species: string): string {
 
     const translations: Record<string, string> = {
+
       human: 'Humano',
       alien: 'Alienígena',
       humanoid: 'Humanoide',
@@ -493,12 +756,14 @@ export class CharactersPage implements OnInit {
       disease: 'Enfermedad',
       unknown: 'Desconocido',
       poopybutthole: 'Poopybutthole'
+
     };
 
-    return translations[species.toLowerCase()] ?? species;
+    return translations[
+      species.toLowerCase()
+    ] ?? species;
 
   }
-
 
   // ==========================================
   // TRADUCIR GÉNERO
@@ -507,16 +772,19 @@ export class CharactersPage implements OnInit {
   translateGender(gender: string): string {
 
     const translations: Record<string, string> = {
+
       male: 'Masculino',
       female: 'Femenino',
       genderless: 'Sin género',
       unknown: 'Desconocido'
+
     };
 
-    return translations[gender.toLowerCase()] ?? gender;
+    return translations[
+      gender.toLowerCase()
+    ] ?? gender;
 
   }
-
 
   // ==========================================
   // ICONO SEGÚN GÉNERO
@@ -542,9 +810,8 @@ export class CharactersPage implements OnInit {
 
   }
 
-
   // ==========================================
-  // MANEJO DE ERRORES
+  // GESTOR DE ERRORES
   // ==========================================
 
   private getErrorMessage(error: any): string {
@@ -582,10 +849,86 @@ export class CharactersPage implements OnInit {
 
       default:
         return error?.message ||
-          'Ocurrió un error inesperado al cargar los personajes.';
+          'Ocurrió un error inesperado.';
 
     }
 
   }
 
+// ==========================================
+// SISTEMA DE FAVORITOS
+// ==========================================
+
+private readonly FAVORITES_KEY = 'rick_morty_favorites';
+
+favorites: {
+  characters: number[];
+  locations: number[];
+  episodes: number[];
+} = {
+  characters: [],
+  locations: [],
+  episodes: []
+};
+
+// ==========================================
+// MÉTODO 1: VERIFICAR SI ES FAVORITO
+// ==========================================
+
+isFavorite(id: number, type: FavoriteType): boolean {
+
+  return this.favorites[type].includes(id);
+
+}
+
+// ==========================================
+// MÉTODO 2: AGREGAR O ELIMINAR FAVORITO
+// ==========================================
+
+onFavoriteChange(event: FavoriteChange): void {
+
+  const { id, type, favorite } = event;
+
+  if (favorite) {
+
+    // Agregar ID si todavía no existe
+    if (!this.favorites[type].includes(id)) {
+      this.favorites[type].push(id);
+    }
+
+  } else {
+
+    // Eliminar ID
+    this.favorites[type] = this.favorites[type].filter(
+      favoriteId => favoriteId !== id
+    );
+
+  }
+
+  // Guardar JSON en Local Storage
+  localStorage.setItem(
+    this.FAVORITES_KEY,
+    JSON.stringify(this.favorites)
+  );
+
+  console.log('[FAVORITES] Actualizados:', this.favorites);
+
+}
+loadFavorites(): void {
+
+  try {
+
+    const stored = localStorage.getItem(this.FAVORITES_KEY);
+
+    if (stored) {
+      this.favorites = JSON.parse(stored);
+    }
+
+  } catch (error) {
+
+    console.error('Error cargando favoritos:', error);
+
+  }
+
+}
 }

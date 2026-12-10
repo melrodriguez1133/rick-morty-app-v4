@@ -10,17 +10,22 @@
 
   <main class="page-container">
 
-    <!-- BUSCADOR -->
+    <!-- ================================== -->
+    <!-- BUSCADOR LOCAL -->
+    <!-- ================================== -->
 
     <div class="search-container">
 
       <ion-icon name="search-outline"></ion-icon>
 
       <input
-        type="text"
+        type="search"
         placeholder="Buscar episodio..."
-        aria-label="Buscar episodio"
-        [(ngModel)]="searchTerm">
+        aria-label="Buscar episodio en la página actual"
+        autocomplete="off"
+        [ngModel]="searchTerm"
+        (ngModelChange)="onSearch($event)"
+        [disabled]="isLoading || !!errorMessage">
 
       @if (searchTerm) {
 
@@ -38,15 +43,59 @@
 
     </div>
 
+
+    <!-- ================================== -->
+    <!-- ALCANCE DEL BUSCADOR -->
+    <!-- ================================== -->
+
+    <div class="search-hint">
+
+      <ion-icon name="search-outline"></ion-icon>
+
+      <span>
+        Busca dentro de la página actual.
+      </span>
+
+    </div>
+
+
+    <!-- ================================== -->
     <!-- INFORMACIÓN -->
+    <!-- ================================== -->
 
     <div class="section-info">
 
-      <div class="results-info">
+      <div
+        class="results-info"
+        aria-live="polite">
 
         <span class="status-dot"></span>
 
-        {{ totalEpisodes }} episodios disponibles
+        @if (isLoading) {
+
+          Cargando episodios...
+
+        }
+
+        @else if (errorMessage) {
+
+          Episodios no disponibles
+
+        }
+
+        @else if (hasSearch) {
+
+          {{ totalResults }}
+          de
+          {{ episodes.length }} episodios
+
+        }
+
+        @else {
+
+          {{ totalEpisodes }} episodios disponibles
+
+        }
 
       </div>
 
@@ -60,7 +109,60 @@
 
     </div>
 
+
+    <!-- ================================== -->
+    <!-- INFORMACIÓN DE BÚSQUEDA LOCAL -->
+    <!-- ================================== -->
+
+    @if (
+      hasSearch &&
+      !isLoading &&
+      !errorMessage
+    ) {
+
+      <div class="search-summary">
+
+        <div class="search-summary-content">
+
+          <ion-icon name="search-outline"></ion-icon>
+
+          <div>
+
+            <span>
+
+              Buscando en la página
+              {{ currentPage }}
+
+            </span>
+
+            <strong>
+
+              "{{ searchTerm }}"
+
+            </strong>
+
+          </div>
+
+        </div>
+
+        <span class="matches-count">
+
+          {{ totalResults }}
+
+          {{ totalResults === 1
+            ? 'resultado'
+            : 'resultados' }}
+
+        </span>
+
+      </div>
+
+    }
+
+
+    <!-- ================================== -->
     <!-- ESTADO DE CARGA -->
+    <!-- ================================== -->
 
     @if (isLoading) {
 
@@ -107,11 +209,16 @@
 
     }
 
+
+    <!-- ================================== -->
     <!-- ESTADO DE ERROR -->
+    <!-- ================================== -->
 
     @else if (errorMessage) {
 
-      <div class="state-container">
+      <div
+        class="state-container"
+        role="alert">
 
         <ion-icon
           class="error-icon"
@@ -137,97 +244,77 @@
 
     }
 
+
+    <!-- ================================== -->
     <!-- SIN RESULTADOS -->
+    <!-- ================================== -->
 
     @else if (filteredEpisodes.length === 0) {
 
       <div class="state-container">
 
-        <ion-icon name="tv-outline"></ion-icon>
+        <div class="empty-icon">
 
-        <h3>Episodio no encontrado</h3>
+          <ion-icon name="tv-outline"></ion-icon>
 
-        <p>No hay coincidencias en esta página.</p>
+        </div>
 
-        <button
-          type="button"
-          class="retry-button"
-          (click)="clearSearch()">
+        @if (hasSearch) {
 
-          Limpiar búsqueda
+          <h3>Episodio no encontrado</h3>
 
-        </button>
+          <p>
 
-      </div>
+            No encontramos coincidencias para
+            "{{ searchTerm }}" en la página
+            {{ currentPage }}.
 
-    }
+          </p>
 
-    <!-- LISTADO DE EPISODIOS -->
+          @if (totalPages > 1) {
 
-    @else {
+            <span class="empty-description">
 
-      <div class="episodes-grid">
+              Puedes cambiar de página para buscar
+              entre otros episodios.
 
-        @for (episode of filteredEpisodes; track episode.id) {
+            </span>
 
-          <article
-            class="episode-card"
-            [style.--season-color]="getSeasonColor(episode.episode)">
+          }
 
-            <!-- NÚMERO DEL EPISODIO -->
+          <button
+            type="button"
+            class="retry-button"
+            (click)="clearSearch()">
 
-            <div class="episode-number">
+            <ion-icon name="close-outline"></ion-icon>
 
-              <span class="number-label">
-                EPISODIO
-              </span>
+            Limpiar búsqueda
 
-              <strong>
-                {{ getEpisodeNumber(episode.episode) }}
-              </strong>
+          </button>
 
-              <span class="episode-code">
-                {{ episode.episode }}
-              </span>
+        }
 
-            </div>
+        @else {
 
-            <!-- INFORMACIÓN -->
+          <h3>No hay episodios disponibles</h3>
 
-            <div class="episode-information">
+          <p>
 
-              <span class="season-label">
+            No existen episodios en esta página.
 
-                <span class="season-dot"></span>
+          </p>
 
-                TEMPORADA
-                {{ getSeasonNumber(episode.episode) }}
+          <button
+            type="button"
+            class="retry-button"
+            (click)="retry()">
 
-              </span>
+            <ion-icon name="refresh-outline"></ion-icon>
 
-              <h2>{{ episode.name }}</h2>
+            Actualizar
 
-              <div class="episode-meta">
-
-                <ion-icon name="calendar-outline"></ion-icon>
-
-                <span>{{ episode.air_date }}</span>
-
-              </div>
-
-              <div class="episode-meta">
-
-                <ion-icon name="people-outline"></ion-icon>
-
-                <span>
-                  {{ episode.characters.length }} personajes
-                </span>
-
-              </div>
-
-            </div>
-
-          </article>
+          </button>
 
         }
 
@@ -235,9 +322,128 @@
 
     }
 
-    <!-- PAGINACIÓN SIMPLE -->
 
-    @if (!isLoading && !errorMessage && totalPages > 1) {
+    <!-- ================================== -->
+    <!-- LISTADO DE EPISODIOS -->
+    <!-- ================================== -->
+
+    @else {
+
+      <div class="episodes-grid">
+
+        @for (
+          episode of filteredEpisodes;
+          track episode.id
+        ) {
+
+          
+<app-card
+  class="episode-card"
+  [style.--season-color]="getSeasonColor(episode.episode)"
+  [itemId]="episode.id"
+  type="episodes"
+  [favorite]="isFavorite(episode.id, 'episodes')"
+  (favoriteChange)="onFavoriteChange($event)">
+
+  <!-- NÚMERO DEL EPISODIO -->
+  <div class="episode-number">
+
+    <span class="number-label">
+      EPISODIO
+    </span>
+
+    <strong>
+      {{ getEpisodeNumber(episode.episode) }}
+    </strong>
+
+    <span class="episode-code">
+      {{ episode.episode }}
+    </span>
+
+  </div>
+
+  <!-- INFORMACIÓN -->
+  <div class="episode-information">
+
+    <span class="season-label">
+
+      <span class="season-dot"></span>
+
+      TEMPORADA
+      {{ getSeasonNumber(episode.episode) }}
+
+    </span>
+
+    <h2>{{ episode.name }}</h2>
+
+    <div class="episode-meta">
+
+      <ion-icon name="calendar-outline"></ion-icon>
+
+      <span>{{ episode.air_date }}</span>
+
+    </div>
+
+    <div class="episode-meta">
+
+      <ion-icon name="people-outline"></ion-icon>
+
+      <span>
+        {{ episode.characters.length }} personajes
+      </span>
+
+    </div>
+
+  </div>
+
+</app-card>
+
+
+        }
+
+      </div>
+
+    }
+
+
+    <!-- ================================== -->
+    <!-- INFORMACIÓN DE LA PÁGINA -->
+    <!-- ================================== -->
+
+    @if (!isLoading && !errorMessage) {
+
+      <div class="pagination-summary">
+
+        @if (hasSearch) {
+
+          Mostrando {{ totalResults }}
+          coincidencias de
+          {{ episodes.length }} episodios
+          de esta página.
+
+        }
+
+        @else {
+
+          Mostrando {{ episodes.length }}
+          de {{ totalEpisodes }} episodios.
+
+        }
+
+      </div>
+
+    }
+
+
+    <!-- ================================== -->
+    <!-- PAGINACIÓN SIMPLE -->
+    <!-- ================================== -->
+
+    @if (
+      !isLoading &&
+      !errorMessage &&
+      totalPages > 1
+    ) {
 
       <section
         class="pagination-wrapper"
@@ -253,23 +459,28 @@
             [disabled]="currentPage <= 1"
             (click)="previousPage()">
 
-            <ion-icon name="chevron-back-outline"></ion-icon>
+            <ion-icon name="chevron-back-outline">
+            </ion-icon>
 
             <span>Anterior</span>
 
           </button>
+
 
           <!-- PÁGINA ACTUAL -->
 
           <div class="page-information">
 
             <strong>
+
               {{ currentPage }} / {{ totalPages }}
+
             </strong>
 
             <span>Página</span>
 
           </div>
+
 
           <!-- SIGUIENTE -->
 
@@ -281,7 +492,8 @@
 
             <span>Siguiente</span>
 
-            <ion-icon name="chevron-forward-outline"></ion-icon>
+            <ion-icon name="chevron-forward-outline">
+            </ion-icon>
 
           </button>
 

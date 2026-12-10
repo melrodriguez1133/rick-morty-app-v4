@@ -1,0 +1,100 @@
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.shared-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.shared-card-content {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+// ==========================================
+// BOTÓN FAVORITOS
+// ==========================================
+
+.favorite-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+
+  padding: 9px;
+
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+
+  background: rgba(8, 15, 25, 0.85);
+  color: #cbd5e1;
+
+  backdrop-filter: blur(8px);
+
+  cursor: pointer;
+
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+
+  svg {
+    width: 21px;
+    height: 21px;
+
+    fill: transparent;
+    stroke: currentColor;
+    stroke-width: 1.8;
+
+    transition:
+      fill 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  &:active {
+    transform: scale(0.88);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #97ce4c;
+    outline-offset: 3px;
+  }
+
+  &.active {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ff5267;
+
+    border-color: rgba(255, 82, 103, 0.45);
+
+    svg {
+      fill: #ff5267;
+    }
+  }
+}
+
+@media (hover: hover) {
+  .favorite-button:hover {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favorite-button,
+  .favorite-button svg {
+    transition: none;
+  }
+}

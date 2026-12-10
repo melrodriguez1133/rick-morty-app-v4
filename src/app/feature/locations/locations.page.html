@@ -14,31 +14,179 @@
          BUSCADOR
     ====================================== -->
 
-    <div class="search-container">
+    <section class="search-section">
 
-      <ion-icon name="search-outline"></ion-icon>
+      <div class="search-container">
 
-      <input
-        type="text"
-        placeholder="Buscar ubicación..."
-        aria-label="Buscar ubicación"
-        [(ngModel)]="searchTerm">
+        <ion-icon name="search-outline">
+        </ion-icon>
 
-      @if (searchTerm) {
+        <input
+          type="text"
+          [placeholder]="searchPlaceholder"
+          aria-label="Buscar ubicación"
+          autocomplete="off"
+          [ngModel]="searchTerm"
+          (ngModelChange)="onSearch($event)">
 
-        <button
-          type="button"
-          class="clear-button"
-          aria-label="Limpiar búsqueda"
-          (click)="clearSearch()">
+        @if (isLoading) {
 
-          <ion-icon name="close-outline"></ion-icon>
+          <ion-spinner
+            class="search-spinner"
+            name="crescent">
+          </ion-spinner>
 
-        </button>
+        }
 
-      }
+        @if (searchTerm) {
 
-    </div>
+          <button
+            type="button"
+            class="clear-button"
+            aria-label="Limpiar búsqueda"
+            (click)="clearSearch()">
+
+            <ion-icon name="close-outline">
+            </ion-icon>
+
+          </button>
+
+        }
+
+      </div>
+
+
+      <!-- =====================================
+           FILTROS DE BÚSQUEDA
+      ====================================== -->
+
+      <div class="search-filters">
+
+        <div class="filter-label">
+
+          <ion-icon name="options-outline">
+          </ion-icon>
+
+          <span>Buscar por:</span>
+
+        </div>
+
+        <div
+          class="filter-options"
+          role="group"
+          aria-label="Campo de búsqueda">
+
+          <button
+            type="button"
+            class="filter-button"
+            [class.active]="searchField === 'name'"
+            [attr.aria-pressed]="searchField === 'name'"
+            (click)="onSearchFieldChange('name')">
+
+            Nombre
+
+          </button>
+
+          <button
+            type="button"
+            class="filter-button"
+            [class.active]="searchField === 'type'"
+            [attr.aria-pressed]="searchField === 'type'"
+            (click)="onSearchFieldChange('type')">
+
+            Tipo
+
+          </button>
+
+          <button
+            type="button"
+            class="filter-button"
+            [class.active]="searchField === 'dimension'"
+            [attr.aria-pressed]="searchField === 'dimension'"
+            (click)="onSearchFieldChange('dimension')">
+
+            Dimensión
+
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <!-- =====================================
+           QUERY PARAMS
+      ====================================== -->
+
+      <div class="query-panel">
+
+        <div class="query-header">
+
+          <div class="query-title">
+
+            <ion-icon name="server-outline">
+            </ion-icon>
+
+            <span>Consulta al servidor</span>
+
+          </div>
+
+          <span class="http-method">
+
+            GET
+
+          </span>
+
+        </div>
+
+        <div class="query-code">
+
+          <span class="query-endpoint">
+
+            /api/location
+
+          </span>
+
+          <span class="query-params">
+
+            {{ queryPreview }}
+
+          </span>
+
+        </div>
+
+        <div class="query-status">
+
+          <span
+            class="query-status-dot"
+            [class.loading]="isLoading"
+            [class.failed]="!!errorMessage">
+          </span>
+
+          @if (isLoading) {
+
+            Procesando consulta...
+
+          }
+
+          @else if (errorMessage) {
+
+            Error en la solicitud
+
+          }
+
+          @else {
+
+            Consulta finalizada
+
+          }
+
+        </div>
+
+      </div>
+
+    </section>
+
 
     <!-- =====================================
          INFORMACIÓN
@@ -46,21 +194,54 @@
 
     <div class="section-info">
 
-      <div class="results-info">
+      <div
+        class="results-info"
+        aria-live="polite">
 
         <span class="status-dot"></span>
 
-        {{ totalLocations }} ubicaciones registradas
+        @if (isLoading) {
+
+          Consultando ubicaciones...
+
+        }
+
+        @else if (errorMessage) {
+
+          Ubicaciones no disponibles
+
+        }
+
+        @else if (hasSearch) {
+
+          {{ totalLocations }} coincidencias
+
+        }
+
+        @else {
+
+          {{ totalLocations }} ubicaciones registradas
+
+        }
 
       </div>
 
-      <span class="page-indicator">
+      @if (
+        !isLoading &&
+        !errorMessage &&
+        totalLocations > 0
+      ) {
 
-        PÁGINA {{ currentPage }} DE {{ totalPages }}
+        <span class="page-indicator">
 
-      </span>
+          PÁGINA {{ currentPage }} DE {{ totalPages }}
+
+        </span>
+
+      }
 
     </div>
+
 
     <!-- =====================================
          ESTADO DE CARGA
@@ -77,24 +258,24 @@
             <div class="card-main">
 
               <ion-skeleton-text
-                animated
+                [animated]="true"
                 class="skeleton-icon">
               </ion-skeleton-text>
 
               <div class="skeleton-info">
 
                 <ion-skeleton-text
-                  animated
+                  [animated]="true"
                   style="width: 40%">
                 </ion-skeleton-text>
 
                 <ion-skeleton-text
-                  animated
+                  [animated]="true"
                   style="width: 85%; height: 18px">
                 </ion-skeleton-text>
 
                 <ion-skeleton-text
-                  animated
+                  [animated]="true"
                   style="width: 65%">
                 </ion-skeleton-text>
 
@@ -110,20 +291,23 @@
 
     }
 
+
     <!-- =====================================
          ESTADO DE ERROR
     ====================================== -->
 
     @else if (errorMessage) {
 
-      <div class="state-container">
+      <div
+        class="state-container"
+        role="alert">
 
         <ion-icon
           class="error-icon"
           name="alert-circle-outline">
         </ion-icon>
 
-        <h3>Error de conexión</h3>
+        <h3>Error en la solicitud</h3>
 
         <p>{{ errorMessage }}</p>
 
@@ -132,7 +316,8 @@
           class="retry-button"
           (click)="retry()">
 
-          <ion-icon name="refresh-outline"></ion-icon>
+          <ion-icon name="refresh-outline">
+          </ion-icon>
 
           Reintentar
 
@@ -142,6 +327,7 @@
 
     }
 
+
     <!-- =====================================
          SIN RESULTADOS
     ====================================== -->
@@ -150,24 +336,51 @@
 
       <div class="state-container">
 
-        <ion-icon name="globe-outline"></ion-icon>
+        <ion-icon name="globe-outline">
+        </ion-icon>
 
         <h3>Ubicación no encontrada</h3>
 
-        <p>No hay coincidencias en esta página.</p>
+        @if (hasSearch) {
 
-        <button
-          type="button"
-          class="retry-button"
-          (click)="clearSearch()">
+          <p>
 
-          Limpiar búsqueda
+            No encontramos ubicaciones que
+            coincidan con "{{ searchTerm }}".
 
-        </button>
+          </p>
+
+          <p class="empty-description">
+
+            La búsqueda se realizó directamente
+            en el servidor.
+
+          </p>
+
+          <button
+            type="button"
+            class="retry-button"
+            (click)="clearSearch()">
+
+            <ion-icon name="close-outline">
+            </ion-icon>
+
+            Limpiar búsqueda
+
+          </button>
+
+        }
+
+        @else {
+
+          <p>No hay ubicaciones disponibles.</p>
+
+        }
 
       </div>
 
     }
+
 
     <!-- =====================================
          LISTADO DE UBICACIONES
@@ -182,77 +395,74 @@
           track location.id
         ) {
 
-          <article class="location-card">
+          
+<app-card
+  class="location-card"
+  [itemId]="location.id"
+  type="locations"
+  [favorite]="isFavorite(location.id, 'locations')"
+  (favoriteChange)="onFavoriteChange($event)">
 
-            <div class="card-main">
+  <!-- CONTENIDO PRINCIPAL -->
+  <div class="card-main">
 
-              <!-- ICONO -->
+    <!-- ICONO -->
+    <div class="location-icon">
 
-              <div class="location-icon">
+      <ion-icon
+        [name]="location.type === 'Planet'
+          ? 'planet-outline'
+          : 'globe-outline'">
+      </ion-icon>
 
-                <ion-icon
-                  [name]="location.type === 'Planet'
-                    ? 'planet-outline'
-                    : 'globe-outline'">
-                </ion-icon>
+    </div>
 
-              </div>
+    <!-- INFORMACIÓN -->
+    <div class="location-information">
 
-              <!-- INFORMACIÓN -->
+      <span class="location-type">
+        {{ translateType(location.type) }}
+      </span>
 
-              <div class="location-information">
+      <h2>{{ location.name }}</h2>
 
-                <span class="location-type">
+      <div class="dimension">
 
-                  {{ translateType(location.type) }}
+        <ion-icon name="layers-outline"></ion-icon>
 
-                </span>
+        <span>
+          {{ location.dimension === 'unknown'
+            ? 'Dimensión desconocida'
+            : location.dimension }}
+        </span>
 
-                <h2>{{ location.name }}</h2>
+      </div>
 
-                <div class="dimension">
+    </div>
 
-                  <ion-icon name="layers-outline"></ion-icon>
+  </div>
 
-                  <span>
+  <!-- FOOTER -->
+  <div class="card-footer">
 
-                    {{ location.dimension === 'unknown'
-                      ? 'Dimensión desconocida'
-                      : location.dimension }}
+    <div class="residents">
 
-                  </span>
+      <ion-icon name="people-outline"></ion-icon>
 
-                </div>
+      <span>
+        {{ location.residents.length }} residentes
+      </span>
 
-              </div>
+    </div>
 
-            </div>
+    <span class="location-id">
+      #{{ location.id | number:'3.0-0' }}
+    </span>
 
-            <!-- FOOTER DE LA TARJETA -->
+  </div>
 
-            <div class="card-footer">
+</app-card>
 
-              <div class="residents">
-
-                <ion-icon name="people-outline"></ion-icon>
-
-                <span>
-
-                  {{ location.residents.length }} residentes
-
-                </span>
-
-              </div>
-
-              <span class="location-id">
-
-                #{{ location.id | number:'3.0-0' }}
-
-              </span>
-
-            </div>
-
-          </article>
 
         }
 
@@ -260,11 +470,16 @@
 
     }
 
+
     <!-- =====================================
          PAGINACIÓN NUMÉRICA AVANZADA
     ====================================== -->
 
-    @if (!errorMessage && totalPages > 1) {
+    @if (
+      !errorMessage &&
+      !isLoading &&
+      totalPages > 1
+    ) {
 
       <section class="pagination-wrapper">
 
@@ -286,6 +501,7 @@
 
           </button>
 
+
           <!-- PÁGINA ANTERIOR -->
 
           <button
@@ -299,6 +515,7 @@
             &lt;
 
           </button>
+
 
           <!-- NÚMEROS DE PÁGINAS -->
 
@@ -314,7 +531,9 @@
 
               </span>
 
-            } @else {
+            }
+
+            @else {
 
               <button
                 type="button"
@@ -335,6 +554,7 @@
 
           }
 
+
           <!-- PÁGINA SIGUIENTE -->
 
           <button
@@ -350,6 +570,7 @@
             &gt;
 
           </button>
+
 
           <!-- ÚLTIMA PÁGINA -->
 
@@ -369,8 +590,6 @@
 
         </nav>
 
-        <!-- INFORMACIÓN DE PAGINACIÓN -->
-
         <p class="pagination-text">
 
           Página {{ currentPage }} de {{ totalPages }}
@@ -378,6 +597,37 @@
         </p>
 
       </section>
+
+    }
+
+
+    <!-- =====================================
+         RESUMEN INFERIOR
+    ====================================== -->
+
+    @if (
+      !isLoading &&
+      !errorMessage &&
+      locations.length > 0
+    ) {
+
+      <div class="results-summary">
+
+        @if (hasSearch) {
+
+          Mostrando {{ locations.length }}
+          de {{ totalLocations }} coincidencias.
+
+        }
+
+        @else {
+
+          Mostrando {{ locations.length }}
+          de {{ totalLocations }} ubicaciones.
+
+        }
+
+      </div>
 
     }
 

@@ -19,6 +19,7 @@
   --status-unknown: #eab65c;
 }
 
+
 // ==========================================
 // CONTENIDO
 // ==========================================
@@ -33,6 +34,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px 16px 24px;
+  box-sizing: border-box;
 }
 
 button,
@@ -50,6 +52,12 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
 // ==========================================
 // BUSCADOR
 // ==========================================
@@ -57,11 +65,10 @@ button:focus-visible {
 .search-container {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 
-  min-height: 48px;
-
-  padding: 0 14px;
+  min-height: 50px;
+  padding: 0 12px;
   margin-bottom: 16px;
 
   background: var(--surface);
@@ -69,11 +76,18 @@ button:focus-visible {
   border: 1px solid var(--border-color);
   border-radius: 12px;
 
-  transition: border-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .search-container:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(180, 247, 91, 0.06);
+}
+
+.search-container.searching {
+  border-color: var(--accent-secondary);
 }
 
 .search-container > ion-icon {
@@ -83,6 +97,7 @@ button:focus-visible {
 }
 
 .search-container input {
+  flex: 1;
   width: 100%;
   min-width: 0;
 
@@ -94,7 +109,7 @@ button:focus-visible {
   border: none;
   outline: none;
 
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .search-container input::placeholder {
@@ -109,8 +124,8 @@ button:focus-visible {
   display: grid;
   place-items: center;
 
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
 
   flex-shrink: 0;
 
@@ -119,11 +134,25 @@ button:focus-visible {
   border: none;
   border-radius: 50%;
 
-  background: var(--border-color);
+  background: transparent;
   color: var(--text-secondary);
 
-  font-size: 18px;
+  font-size: 21px;
 }
+
+.clear-search:active {
+  background: var(--border-color);
+}
+
+.search-spinner {
+  flex-shrink: 0;
+
+  width: 18px;
+  height: 18px;
+
+  color: var(--accent-secondary);
+}
+
 
 // ==========================================
 // FILTROS
@@ -147,7 +176,7 @@ button:focus-visible {
 .filter-button {
   flex: 1 0 auto;
 
-  min-height: 36px;
+  min-height: 44px;
   padding: 8px 16px;
 
   border: 1px solid var(--border-color);
@@ -168,13 +197,126 @@ button:focus-visible {
   background: var(--accent);
   border-color: var(--accent);
   color: #101820;
-
   font-weight: 800;
 }
 
 .filter-button:active {
   transform: scale(0.96);
 }
+
+
+// ==========================================
+// BÚSQUEDA INTELIGENTE
+// ==========================================
+
+.smart-search-panel {
+  padding: 16px;
+  margin-bottom: 22px;
+
+  border: 1px solid rgba(32, 185, 173, 0.25);
+  border-radius: 14px;
+
+  background: linear-gradient(
+    135deg,
+    rgba(32, 185, 173, 0.09),
+    rgba(180, 247, 91, 0.03)
+  );
+}
+
+.smart-search-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin-bottom: 16px;
+}
+
+.smart-search-icon {
+  display: grid;
+  place-items: center;
+
+  width: 42px;
+  height: 42px;
+
+  flex-shrink: 0;
+
+  border-radius: 12px;
+
+  background: rgba(32, 185, 173, 0.12);
+  color: var(--accent-secondary);
+}
+
+.smart-search-icon ion-spinner {
+  width: 22px;
+  height: 22px;
+}
+
+.smart-search-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.smart-search-text h3 {
+  margin: 0 0 5px;
+
+  color: var(--text-primary);
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.smart-search-text p {
+  margin: 0;
+
+  color: var(--text-secondary);
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+
+// ==========================================
+// BARRA DE PROGRESO
+// ==========================================
+
+.search-progress-track {
+  width: 100%;
+  height: 5px;
+
+  overflow: hidden;
+
+  border-radius: 20px;
+
+  background: var(--border-color);
+}
+
+.search-progress-fill {
+  height: 100%;
+
+  border-radius: 20px;
+
+  background: linear-gradient(
+    90deg,
+    var(--accent-secondary),
+    var(--accent)
+  );
+
+  transition: width 0.3s ease;
+}
+
+.search-progress-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  margin-top: 10px;
+
+  color: var(--text-secondary);
+
+  font-size: 10px;
+}
+
 
 // ==========================================
 // ENCABEZADO DE LISTA
@@ -201,9 +343,11 @@ button:focus-visible {
 
 .results-count {
   color: var(--text-secondary);
+
   font-size: 11px;
   white-space: nowrap;
 }
+
 
 // ==========================================
 // LISTA DE PERSONAJES
@@ -214,6 +358,7 @@ button:focus-visible {
   grid-template-columns: 1fr;
   gap: 12px;
 }
+
 
 // ==========================================
 // TARJETA HORIZONTAL
@@ -239,6 +384,7 @@ button:focus-visible {
     transform 0.2s ease;
 }
 
+
 // ==========================================
 // IMAGEN
 // ==========================================
@@ -256,6 +402,7 @@ button:focus-visible {
 
 .character-image img {
   position: absolute;
+  inset: 0;
 
   width: 100%;
   height: 100%;
@@ -295,6 +442,7 @@ button:focus-visible {
   backdrop-filter: blur(6px);
 }
 
+
 // ==========================================
 // INFORMACIÓN
 // ==========================================
@@ -327,6 +475,7 @@ button:focus-visible {
   line-height: 1.25;
   letter-spacing: -0.3px;
 }
+
 
 // ==========================================
 // ESTADO
@@ -368,6 +517,7 @@ button:focus-visible {
   color: var(--status-unknown);
 }
 
+
 // ==========================================
 // DETALLES
 // ==========================================
@@ -405,6 +555,7 @@ button:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 
 // ==========================================
 // SKELETON
@@ -466,6 +617,7 @@ ion-skeleton-text {
   height: 11px;
 }
 
+
 // ==========================================
 // ESTADOS VACÍOS Y ERRORES
 // ==========================================
@@ -485,6 +637,22 @@ ion-skeleton-text {
   text-align: center;
 }
 
+.state-container.compact-state {
+  min-height: 180px;
+
+  margin-top: 16px;
+  padding: 24px 16px;
+
+  background: var(--surface);
+
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+.searching-state {
+  min-height: 220px;
+}
+
 .state-icon {
   display: grid;
   place-items: center;
@@ -501,6 +669,11 @@ ion-skeleton-text {
   color: var(--accent);
 
   font-size: 30px;
+}
+
+.state-icon ion-spinner {
+  width: 28px;
+  height: 28px;
 }
 
 .error-icon {
@@ -529,7 +702,13 @@ ion-skeleton-text {
   line-height: 1.6;
 }
 
-.primary-button {
+
+// ==========================================
+// BOTONES
+// ==========================================
+
+.primary-button,
+.secondary-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -538,29 +717,156 @@ ion-skeleton-text {
   min-height: 44px;
   padding: 12px 24px;
 
-  border: none;
   border-radius: 24px;
-
-  background: var(--accent);
-  color: #101820;
 
   font-size: 13px;
   font-weight: 800;
+
+  transition: transform 0.2s ease;
 }
 
-.primary-button ion-icon {
+.primary-button {
+  border: 1px solid var(--accent);
+
+  background: var(--accent);
+  color: #101820;
+}
+
+.secondary-button {
+  border: 1px solid rgba(180, 247, 91, 0.35);
+
+  background: rgba(180, 247, 91, 0.06);
+  color: var(--accent);
+}
+
+.primary-button ion-icon,
+.secondary-button ion-icon {
   font-size: 18px;
 }
 
-.primary-button:active {
+.primary-button:active,
+.secondary-button:active {
   transform: scale(0.97);
 }
+
+
+// ==========================================
+// BUSCAR MÁS COINCIDENCIAS
+// ==========================================
+
+.search-more-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+
+  margin-top: 16px;
+  padding: 20px 16px;
+
+  border: 1px dashed var(--border-color);
+  border-radius: 14px;
+
+  text-align: center;
+}
+
+.search-more-container p {
+  max-width: 280px;
+
+  margin: 0;
+
+  color: var(--text-secondary);
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+
+// ==========================================
+// INFORMACIÓN DE PAGINACIÓN
+// ==========================================
+
+.pagination-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+
+  margin-top: 24px;
+  padding: 16px 12px;
+
+  border-top: 1px solid var(--border-color);
+
+  text-align: center;
+}
+
+.pagination-info p {
+  margin: 0;
+
+  color: var(--text-secondary);
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pagination-info span {
+  color: var(--accent-secondary);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+
+// ==========================================
+// INFINITE SCROLL
+// ==========================================
+
+ion-infinite-scroll-content {
+  --color: var(--accent-secondary);
+
+  color: var(--text-secondary);
+}
+
+ion-infinite-scroll {
+  margin-bottom: 16px;
+}
+
+
+// ==========================================
+// FIN DE RESULTADOS
+// ==========================================
+
+.end-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  padding: 24px 12px;
+
+  color: var(--text-secondary);
+
+  text-align: center;
+}
+
+.end-results ion-icon {
+  color: var(--accent-secondary);
+
+  font-size: 24px;
+}
+
+.end-results p {
+  margin: 0;
+
+  font-size: 12px;
+}
+
 
 // ==========================================
 // CELULARES PEQUEÑOS
 // ==========================================
 
 @media (max-width: 360px) {
+
   .page-container {
     padding: 16px 12px;
   }
@@ -582,19 +888,30 @@ ion-skeleton-text {
   .filter-button {
     padding: 8px 12px;
   }
+
+  .section-header h2 {
+    font-size: 15px;
+  }
+
 }
+
 
 // ==========================================
 // TABLETS
 // ==========================================
 
 @media (min-width: 768px) {
+
   .page-container {
     padding: 24px;
   }
 
   .characters-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
     gap: 16px;
   }
 
@@ -606,34 +923,86 @@ ion-skeleton-text {
   .search-container {
     max-width: 500px;
   }
+
 }
+
 
 // ==========================================
 // ESCRITORIO
 // ==========================================
 
 @media (min-width: 1200px) {
+
   .characters-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(
+      3,
+      minmax(0, 1fr)
+    );
   }
+
 }
+
 
 // ==========================================
 // INTERACCIONES
 // ==========================================
 
 @media (hover: hover) and (pointer: fine) {
+
   .character-card:hover {
     background: var(--surface-hover);
+
     border-color: rgba(180, 247, 91, 0.45);
+
     transform: translateY(-2px);
   }
+
+  .secondary-button:hover {
+    background: rgba(180, 247, 91, 0.12);
+  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .character-card,
   .filter-button,
-  .search-container {
+  .search-container,
+  .search-progress-fill,
+  .primary-button,
+  .secondary-button {
     transition: none;
+  }
+
+}
+// ==========================================
+// SHARED CARD - PERSONAJES
+// ==========================================
+
+.characters-grid app-card {
+  min-width: 0;
+  min-height: 116px;
+}
+
+.characters-grid app-card.character-card {
+  display: block;
+  overflow: hidden;
+
+  background: var(--surface);
+
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+@media (hover: hover) {
+  .characters-grid app-card.character-card:hover {
+    background: var(--surface-hover);
+    border-color: rgba(180, 247, 91, 0.45);
+    transform: translateY(-2px);
   }
 }

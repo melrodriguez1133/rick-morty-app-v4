@@ -1,60 +1,131 @@
+// ==========================================
+// VARIABLES
+// ==========================================
+
 :host {
   --portal-green: #97ce4c;
   --background-dark: #080f19;
   --card-background: #111e2b;
   --card-border: #263744;
+
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
+
+  --tab-bar-offset: 85px;
 
   display: block;
 }
 
+
+// ==========================================
+// CONTENIDO
+// ==========================================
+
 .episodes-content {
   --background: var(--background-dark);
   --color: var(--text-primary);
+
+  --padding-bottom: calc(
+    var(--tab-bar-offset) +
+    var(--ion-safe-area-bottom, 0px)
+  );
 }
 
 .page-container {
+  width: 100%;
   max-width: 1200px;
+
   margin: 0 auto;
-  padding: 18px 16px 30px;
+  padding: 18px 16px 20px;
+
+  box-sizing: border-box;
 }
 
-/* BUSCADOR */
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--portal-green);
+  outline-offset: 3px;
+}
+
+
+// ==========================================
+// BUSCADOR
+// ==========================================
 
 .search-container {
   display: flex;
   align-items: center;
+
   gap: 12px;
+
   min-height: 50px;
-  padding: 0 15px;
+  padding: 0 12px;
+
   background: #14212e;
+
   border: 1px solid var(--card-border);
   border-radius: 14px;
-  transition: border-color 0.2s;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 
   &:focus-within {
     border-color: var(--portal-green);
+
+    box-shadow:
+      0 0 0 3px rgba(151, 206, 76, 0.06);
   }
 
   > ion-icon {
     color: var(--portal-green);
+
     font-size: 21px;
+
     flex-shrink: 0;
   }
 
   input {
     flex: 1;
+
     width: 100%;
     min-width: 0;
+
+    padding: 14px 0;
+
     background: transparent;
+
     border: none;
     outline: none;
+
     color: var(--text-primary);
+
     font-size: 14px;
 
     &::placeholder {
-      color: #64748b;
+      color: var(--text-secondary);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
     }
   }
 }
@@ -62,46 +133,104 @@
 .clear-button {
   display: grid;
   place-items: center;
-  padding: 5px;
+
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+
+  padding: 0;
+
   background: transparent;
   color: var(--text-secondary);
+
+  border: none;
+  border-radius: 50%;
+
   font-size: 21px;
+
+  &:active {
+    background: var(--card-border);
+  }
 }
 
-/* INFORMACIÓN */
+
+// ==========================================
+// INFORMACIÓN DEL BUSCADOR LOCAL
+// ==========================================
+
+.search-hint {
+  display: flex;
+  align-items: center;
+
+  gap: 6px;
+
+  margin-top: 9px;
+  padding: 0 3px;
+
+  color: var(--text-secondary);
+
+  font-size: 11px;
+
+  ion-icon {
+    font-size: 13px;
+    color: var(--portal-green);
+    flex-shrink: 0;
+  }
+}
+
+
+// ==========================================
+// INFORMACIÓN
+// ==========================================
 
 .section-info {
   display: flex;
   justify-content: space-between;
   align-items: center;
+
   flex-wrap: wrap;
+
   gap: 10px;
+
   margin: 22px 0 15px;
 }
 
 .results-info {
   display: flex;
   align-items: center;
+
   gap: 7px;
+
   color: var(--text-secondary);
+
   font-size: 11px;
 }
 
 .status-dot {
   width: 7px;
   height: 7px;
+
+  flex-shrink: 0;
+
   border-radius: 50%;
+
   background: var(--portal-green);
+
   box-shadow: 0 0 8px #97ce4c66;
 }
 
 .section-label {
   display: flex;
   align-items: center;
+
   gap: 5px;
+
   color: var(--portal-green);
+
   font-size: 10px;
   font-weight: 700;
+
   letter-spacing: 0.6px;
 
   ion-icon {
@@ -109,70 +238,172 @@
   }
 }
 
-/* GRID */
+
+// ==========================================
+// RESUMEN DE BÚSQUEDA
+// ==========================================
+
+.search-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 16px;
+  padding: 13px;
+
+  background: rgba(151, 206, 76, 0.06);
+
+  border: 1px solid rgba(151, 206, 76, 0.2);
+  border-radius: 12px;
+}
+
+.search-summary-content {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  min-width: 0;
+
+  > ion-icon {
+    flex-shrink: 0;
+
+    color: var(--portal-green);
+
+    font-size: 22px;
+  }
+
+  > div {
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+
+    min-width: 0;
+  }
+
+  span {
+    color: var(--text-secondary);
+
+    font-size: 10px;
+  }
+
+  strong {
+    color: var(--text-primary);
+
+    font-size: 13px;
+
+    overflow-wrap: anywhere;
+  }
+}
+
+.matches-count {
+  flex-shrink: 0;
+
+  padding: 6px 9px;
+
+  border-radius: 7px;
+
+  background: rgba(151, 206, 76, 0.1);
+  color: var(--portal-green);
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+
+// ==========================================
+// GRID
+// ==========================================
 
 .episodes-grid {
   display: grid;
+
   grid-template-columns: 1fr;
+
   gap: 12px;
 }
 
-/* TARJETA */
+
+// ==========================================
+// TARJETA
+// ==========================================
 
 .episode-card {
   --season-color: #97ce4c;
 
   position: relative;
+
   display: flex;
   align-items: center;
+
   gap: 15px;
-  overflow: hidden;
-  padding: 15px;
+
+  min-width: 0;
   min-height: 125px;
+
+  overflow: hidden;
+
+  padding: 15px;
+
   background: var(--card-background);
+
   border: 1px solid var(--card-border);
   border-radius: 16px;
-  transition: border-color 0.2s, transform 0.2s;
+
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
 
   &::before {
     content: '';
+
     position: absolute;
+
     left: 0;
     top: 20%;
     bottom: 20%;
+
     width: 3px;
+
     border-radius: 0 4px 4px 0;
+
     background: var(--season-color);
-  }
-
-  &:hover {
-    border-color: var(--season-color);
-  }
-
-  &:active {
-    transform: scale(0.99);
   }
 }
 
-/* NÚMERO DEL EPISODIO */
+
+// ==========================================
+// NÚMERO DEL EPISODIO
+// ==========================================
 
 .episode-number {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   flex-shrink: 0;
+
   gap: 3px;
+
   width: 76px;
   min-height: 94px;
+
   padding: 10px 5px;
+
   border-radius: 12px;
+
   color: var(--season-color);
+
   background: color-mix(
     in srgb,
     var(--season-color) 10%,
     #111e2b
   );
+
   border: 1px solid color-mix(
     in srgb,
     var(--season-color) 25%,
@@ -189,27 +420,37 @@
 .number-label {
   font-size: 8px;
   font-weight: 700;
+
   letter-spacing: 0.8px;
 }
 
 .episode-code {
   font-family: monospace;
+
   font-size: 10px;
   font-weight: 600;
 }
 
-/* INFORMACIÓN DEL EPISODIO */
+
+// ==========================================
+// INFORMACIÓN DEL EPISODIO
+// ==========================================
 
 .episode-information {
   flex: 1;
+
   min-width: 0;
 
   h2 {
     margin: 6px 0 10px;
+
     color: var(--text-primary);
+
     font-size: 17px;
     font-weight: 700;
+
     line-height: 1.3;
+
     overflow-wrap: anywhere;
   }
 }
@@ -217,78 +458,147 @@
 .season-label {
   display: flex;
   align-items: center;
+
   gap: 6px;
+
   color: var(--season-color);
+
   font-size: 10px;
   font-weight: 700;
+
   letter-spacing: 0.8px;
 }
 
 .season-dot {
   width: 6px;
   height: 6px;
+
+  flex-shrink: 0;
+
   border-radius: 50%;
+
   background: var(--season-color);
 }
 
 .episode-meta {
   display: flex;
   align-items: center;
+
   gap: 7px;
+
   margin-top: 6px;
+
   color: var(--text-secondary);
+
   font-size: 12px;
 
   ion-icon {
-    font-size: 15px;
     flex-shrink: 0;
+
     color: var(--season-color);
+
+    font-size: 15px;
   }
 }
 
-/* PAGINACIÓN SIMPLE */
+
+// ==========================================
+// RESUMEN DE PAGINACIÓN
+// ==========================================
+
+.pagination-summary {
+  margin-top: 24px;
+  padding: 15px 8px 4px;
+
+  border-top: 1px solid var(--card-border);
+
+  color: var(--text-secondary);
+
+  font-size: 12px;
+
+  line-height: 1.5;
+
+  text-align: center;
+}
+
+
+// ==========================================
+// PAGINACIÓN SIMPLE
+// ==========================================
+
+.pagination-wrapper {
+  position: relative;
+
+  display: block;
+
+  width: 100%;
+
+  padding-top: 10px;
+  padding-bottom: 15px;
+}
 
 .pagination-container {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   gap: 10px;
-  margin-top: 28px;
+
+  width: 100%;
+  max-width: 450px;
+
+  margin: 15px auto 0;
 }
 
 .navigation-button {
   display: flex;
   align-items: center;
   justify-content: center;
+
   gap: 5px;
+
   flex: 1;
+
   min-width: 0;
   min-height: 44px;
+
   padding: 10px 8px;
+
   border-radius: 11px;
+
   font-size: 12px;
   font-weight: 700;
-  transition: opacity 0.2s;
+
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
 
   ion-icon {
     font-size: 17px;
+
     flex-shrink: 0;
   }
 
   &:disabled {
     opacity: 0.35;
   }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 }
 
 .previous-button {
   background: var(--card-background);
   color: var(--text-primary);
+
   border: 1px solid var(--card-border);
 }
 
 .next-button {
   background: var(--portal-green);
   color: #101820;
+
   border: 1px solid var(--portal-green);
 }
 
@@ -296,34 +606,47 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  flex-shrink: 0;
+
   min-width: 48px;
+
   gap: 3px;
 
   strong {
     color: var(--text-primary);
+
     font-size: 15px;
     font-weight: 700;
   }
 
   span {
     color: var(--text-secondary);
+
     font-size: 10px;
   }
 }
 
-/* ESTADOS */
+
+// ==========================================
+// ESTADOS
+// ==========================================
 
 .state-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 320px;
+
+  min-height: 280px;
+
   padding: 25px;
+
   text-align: center;
 
   > ion-icon {
     color: var(--portal-green);
+
     font-size: 55px;
   }
 
@@ -333,30 +656,88 @@
 
   h3 {
     margin: 18px 0 8px;
+
     color: var(--text-primary);
+
     font-size: 19px;
+    font-weight: 700;
   }
 
   p {
+    max-width: 300px;
+
+    margin: 0;
+
     color: var(--text-secondary);
+
     font-size: 14px;
     line-height: 1.6;
+
+    overflow-wrap: anywhere;
   }
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+
+  width: 76px;
+  height: 76px;
+
+  border: 1px solid rgba(151, 206, 76, 0.2);
+  border-radius: 22px;
+
+  background: rgba(151, 206, 76, 0.08);
+
+  ion-icon {
+    color: var(--portal-green);
+
+    font-size: 38px;
+  }
+}
+
+.empty-description {
+  max-width: 280px;
+
+  margin-top: 12px;
+
+  color: var(--text-secondary);
+
+  font-size: 12px;
+
+  line-height: 1.5;
 }
 
 .retry-button {
   display: flex;
   align-items: center;
+  justify-content: center;
+
   gap: 8px;
-  margin-top: 15px;
+
+  min-height: 44px;
+
+  margin-top: 20px;
   padding: 13px 22px;
+
   background: var(--portal-green);
   color: #101820;
+
+  border: none;
   border-radius: 10px;
+
+  font-size: 13px;
   font-weight: 700;
+
+  ion-icon {
+    font-size: 18px;
+  }
 }
 
-/* SKELETON */
+
+// ==========================================
+// SKELETON
+// ==========================================
 
 .skeleton-card {
   min-height: 125px;
@@ -365,13 +746,16 @@
 ion-skeleton-text {
   --background: #263744;
   --background-rgb: 38, 55, 68;
+
   border-radius: 6px;
 }
 
 .skeleton-number {
   width: 76px;
   height: 94px;
+
   border-radius: 12px;
+
   flex-shrink: 0;
 }
 
@@ -379,11 +763,18 @@ ion-skeleton-text {
   flex: 1;
 }
 
-/* RESPONSIVE */
+
+// ==========================================
+// RESPONSIVE - TABLETS
+// ==========================================
 
 @media (min-width: 768px) {
+
   .episodes-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(
+      2,
+      minmax(0, 1fr)
+    );
   }
 
   .page-container {
@@ -392,19 +783,44 @@ ion-skeleton-text {
 
   .pagination-container {
     max-width: 420px;
-    margin: 28px auto 0;
   }
+
+  .search-container {
+    max-width: 550px;
+  }
+
 }
+
+
+// ==========================================
+// RESPONSIVE - ESCRITORIO
+// ==========================================
 
 @media (min-width: 1100px) {
+
   .episodes-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(
+      3,
+      minmax(0, 1fr)
+    );
   }
+
 }
 
+
+// ==========================================
+// RESPONSIVE - CELULARES PEQUEÑOS
+// ==========================================
+
 @media (max-width: 350px) {
+
+  .page-container {
+    padding: 14px 12px;
+  }
+
   .episode-card {
     padding: 12px;
+
     gap: 10px;
   }
 
@@ -415,53 +831,81 @@ ion-skeleton-text {
   .episode-information h2 {
     font-size: 15px;
   }
-}
-/* ==========================================
-   CORRECCIÓN DEL TAB BAR INFERIOR
-========================================== */
 
-:host {
-  --tab-bar-offset: 85px;
+  .navigation-button {
+    font-size: 11px;
+  }
+
 }
 
-.episodes-content {
-  --padding-bottom: calc(
-    var(--tab-bar-offset) +
-    var(--ion-safe-area-bottom, 0px)
-  );
+
+// ==========================================
+// INTERACCIONES
+// ==========================================
+
+@media (hover: hover) and (pointer: fine) {
+
+  .episode-card:hover {
+    border-color: var(--season-color);
+
+    transform: translateY(-2px);
+  }
+
 }
 
-.page-container {
-  box-sizing: border-box;
-  padding-bottom: 20px;
+@media (prefers-reduced-motion: reduce) {
+
+  .episode-card,
+  .navigation-button,
+  .search-container {
+    transition: none;
+  }
+
+}
+// ==========================================
+// SHARED CARD - EPISODIOS
+// ==========================================
+
+.episodes-grid app-card {
+  min-width: 0;
+  min-height: 125px;
 }
 
-.pagination-wrapper {
-  position: relative;
+.episodes-grid app-card.episode-card {
   display: block;
-  width: 100%;
-  padding-top: 10px;
-  padding-bottom: 15px;
+  overflow: hidden;
+
+  padding: 15px;
+
+  background: var(--card-background);
+
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
-.pagination-container {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.episodes-grid app-card.episode-card::before {
+  content: '';
 
-  width: 100%;
-  max-width: 450px;
+  position: absolute;
 
-  margin: 15px auto 0;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+
+  width: 3px;
+
+  border-radius: 0 4px 4px 0;
+
+  background: var(--season-color);
 }
 
-.navigation-button {
-  min-height: 44px;
-  flex: 1;
-}
-
-.page-information {
-  flex-shrink: 0;
+@media (hover: hover) {
+  .episodes-grid app-card.episode-card:hover {
+    border-color: var(--season-color);
+    transform: translateY(-2px);
+  }
 }
